@@ -1,0 +1,34 @@
+logger:
+    file:
+      path: /open5gs/install/var/log/open5gs/ausf.log
+
+global:
+  max:
+    ue: MAX_NUM_UE
+
+ausf:
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: TLS_DIR/ausf.key
+        cert: TLS_DIR/ausf.crt
+        verify_client: true
+        verify_client_cacert: TLS_DIR/ca.crt
+      client:
+        scheme: https
+        cacert: TLS_DIR/ca.crt
+        client_private_key: TLS_DIR/ausf.key
+        client_cert: TLS_DIR/ausf.crt
+
+  sbi:
+    server:
+      - address: AUSF_IP
+        port: 7777
+        advertise: ausf.localdomain
+
+    client:
+      nrf:
+        - uri: https://nrf.localdomain:7777
+      scp:
+        - uri: https://scp.localdomain:7777

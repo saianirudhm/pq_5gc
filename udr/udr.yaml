@@ -1,0 +1,36 @@
+db_uri: mongodb://MONGO_IP/open5gs
+
+global:
+  max:
+    ue: MAX_NUM_UE
+
+logger:
+    file:
+      path: /open5gs/install/var/log/open5gs/udr.log
+
+udr:
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: TLS_DIR/udr.key
+        cert: TLS_DIR/udr.crt
+        verify_client: true
+        verify_client_cacert: TLS_DIR/ca.crt
+      client:
+        scheme: https
+        cacert: TLS_DIR/ca.crt
+        client_private_key: TLS_DIR/udr.key
+        client_cert: TLS_DIR/udr.crt
+
+  sbi:
+    server:
+      - address: UDR_IP
+        port: 7777
+        advertise: udr.localdomain
+
+    client:
+      nrf:
+        - uri: https://nrf.localdomain:7777
+      scp:
+        - uri: https://scp.localdomain:7777

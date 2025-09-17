@@ -1,0 +1,35 @@
+db_uri: mongodb://MONGO_IP/open5gs
+
+logger:
+    file:
+      path: /open5gs/install/var/log/open5gs/bsf.log
+
+global:
+  max:
+    ue: MAX_NUM_UE
+
+bsf:
+    default:
+      tls:
+        server:
+          scheme: https
+          private_key: TLS_DIR/bsf.key
+          cert: TLS_DIR/bsf.crt
+          verify_client: true
+          verify_client_cacert: TLS_DIR/ca.crt
+        client:
+          scheme: https
+          cacert: TLS_DIR/ca.crt
+          client_private_key: TLS_DIR/bsf.key
+          client_cert: TLS_DIR/bsf.crt
+    sbi:
+      server:
+        - address: BSF_IP
+          port: 7777
+          advertise: bsf.localdomain
+
+      client:
+        nrf:
+          - uri: https://nrf.localdomain:7777
+        scp:
+          - uri: https://scp.localdomain:7777

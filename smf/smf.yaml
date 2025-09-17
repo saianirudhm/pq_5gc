@@ -1,0 +1,73 @@
+logger:
+    file:
+      path: /open5gs/install/var/log/open5gs/smf.log
+
+global:
+  max:
+    ue: MAX_NUM_UE
+  parameter:
+      no_ipv4v6_local_addr_in_packet_filter: true
+
+smf:
+    freeDiameter: /open5gs/install/etc/freeDiameter/smf.conf
+    default:
+      tls:
+        server:
+          scheme: https
+          private_key: TLS_DIR/smf.key
+          cert: TLS_DIR/smf.crt
+          verify_client: true
+          verify_client_cacert: TLS_DIR/ca.crt
+        client:
+          scheme: https
+          cacert: TLS_DIR/ca.crt
+          client_private_key: TLS_DIR/smf.key
+          client_cert: TLS_DIR/smf.crt
+    sbi:
+      server:
+        - address: SMF_IP
+          port: 7777
+          advertise: smf.localdomain
+
+      client:
+        nrf:
+          - uri: https://nrf.localdomain:7777
+        scp:
+          - uri: https://scp.localdomain:7777
+    gtpc:
+      server:
+        - address: SMF_IP
+    gtpu:
+      server:
+        - address: SMF_IP
+    pfcp:
+      server:
+        - address: SMF_IP
+      client:
+        upf:
+          - address: UPF_IP
+    session:
+      - subnet: UE_IPV4_INTERNET_APN_SUBNET
+        gateway: UE_IPV4_INTERNET_APN_GATEWAY_IP
+        dnn: internet
+      - subnet: 2001:230:cafe::/48
+        gateway: 2001:230:cafe::1
+        dnn: internet
+      - subnet: UE_IPV4_IMS_SUBNET
+        gateway: UE_IPV4_IMS_TUN_IP
+        dnn: ims
+      - subnet: 2001:230:babe::/48
+        gateway: 2001:230:babe::1
+        dnn: ims
+    dns:
+      - SMF_DNS1
+      - SMF_DNS2
+      - 2001:4860:4860::8888
+      - 2001:4860:4860::8844
+    p-cscf:
+      - PCSCF_IP
+    mtu: 1450
+    metrics:
+      server:
+        - address: SMF_IP
+          port: 9091

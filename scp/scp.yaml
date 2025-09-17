@@ -1,0 +1,32 @@
+logger:
+    file:
+      path: /open5gs/install/var/log/open5gs/scp.log
+
+global:
+  max:
+    ue: MAX_NUM_UE
+
+scp:
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: TLS_DIR/scp.key
+        cert: TLS_DIR/scp.crt
+        verify_client: true
+        verify_client_cacert: TLS_DIR/ca.crt
+      client:
+        scheme: https
+        cacert: TLS_DIR/ca.crt
+        client_private_key: TLS_DIR/scp.key
+        client_cert: TLS_DIR/scp.crt
+
+  sbi:
+    server:
+      - address: SCP_IP
+        port: 7777
+        advertise: scp.localdomain
+
+    client:
+      nrf:
+        - uri: https://nrf.localdomain:7777

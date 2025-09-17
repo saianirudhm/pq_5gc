@@ -1,0 +1,34 @@
+logger:
+    file:
+      path: /open5gs/install/var/log/open5gs/nrf.log
+
+global:
+  max:
+    ue: MAX_NUM_UE
+
+nrf:
+  serving:  # 5G roaming requires PLMN in NRF
+    - plmn_id:
+        mcc: MCC
+        mnc: MNC
+
+  default:
+    tls:
+      server:
+        scheme: https
+        private_key: TLS_DIR/nrf.key
+        cert: TLS_DIR/nrf.crt
+        verify_client: true
+        verify_client_cacert: TLS_DIR/ca.crt
+      client:
+        scheme: https
+        cacert: TLS_DIR/ca.crt
+        client_private_key: TLS_DIR/nrf.key
+        client_cert: TLS_DIR/nrf.crt
+
+  sbi:
+    server:
+      - address: NRF_IP
+        port: 7777
+        advertise: nrf.localdomain
+
