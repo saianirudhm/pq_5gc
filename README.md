@@ -37,3 +37,9 @@ Similarly, the full stack can be brought down by running:
 ./down.sh
 ```
 
+
+### TODO
+
+- Clean up .env
+- Clean up smf config, init and all 4g related utilities
+- Manage instances of metrics servers for all NFs
