@@ -124,6 +124,8 @@ ENV LD_LIBRARY_PATH="/usr/local/curl/lib:/usr/local/openssl/lib64"
 RUN apt-get update && apt-get install -y \
     ca-certificates \
     gnupg \
+    iproute2 \
+    iputils-ping \
     libsctp1 \
     libgnutls30 \
     libgcrypt20 \
@@ -137,7 +139,11 @@ RUN apt-get update && apt-get install -y \
     libtins4.0 \
     libtalloc2 \
     libpsl5 \
+    net-tools \
+    python3 \
+    python3-pip \
     zlib1g \
+    && pip3 install click \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Node.js in final image
