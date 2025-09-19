@@ -1,6 +1,6 @@
 services:
   nr_ue:
-    image: docker_ueransim
+    image: ${URS_IMAGE}
     container_name: ue
     stdin_open: true
     tty: true

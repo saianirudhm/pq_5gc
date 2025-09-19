@@ -1,6 +1,6 @@
 services:
   nr_gnb:
-    image: docker_ueransim
+    image: ${URS_IMAGE}
     container_name: gnb
     stdin_open: true
     tty: true

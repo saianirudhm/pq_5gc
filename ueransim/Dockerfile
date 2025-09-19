@@ -47,9 +47,10 @@ RUN apt-get update && \
         cmake
 
 # Clone and build UERANSIM
-RUN git clone https://github.com/aligungr/UERANSIM && \
-    cd UERANSIM && git checkout tags/v3.2.6 && \
-    make -j`nproc`
+RUN git clone --depth 1 --branch feature/tls-measure \ 
+    https://github.com/saianirudhm/UERANSIM.git ueransim-src && \
+    cd ueransim-src && \
+    make -j"$(nproc)"
 
 # Build final image
 FROM ubuntu:jammy
@@ -68,8 +69,8 @@ RUN apt-get update && \
         iputils-ping && \
     apt-get autoremove -y && apt-get autoclean
 
-COPY --from=builder /UERANSIM/build /UERANSIM/build
-COPY --from=builder /UERANSIM/config /UERANSIM/config
+COPY --from=builder /ueransim-src/build /UERANSIM/build
+COPY --from=builder /ueransim-src/config /UERANSIM/config
 
 # Set the working directory to UERANSIM
 WORKDIR /UERANSIM/build
