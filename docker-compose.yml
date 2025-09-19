@@ -52,6 +52,7 @@ services:
       - COMPONENT_NAME=nrf
     volumes:
       - ./nrf:/mnt/nrf
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -73,6 +74,7 @@ services:
       - COMPONENT_NAME=scp
     volumes:
       - ./scp:/mnt/scp
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -95,6 +97,7 @@ services:
       - COMPONENT_NAME=ausf
     volumes:
       - ./ausf:/mnt/ausf
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -118,6 +121,7 @@ services:
       - COMPONENT_NAME=udr
     volumes:
       - ./udr:/mnt/udr
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -140,6 +144,7 @@ services:
       - COMPONENT_NAME=udm
     volumes:
       - ./udm:/mnt/udm
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -164,6 +169,7 @@ services:
       - DEPLOY_MODE=5G
     volumes:
       - ./smf:/mnt/smf
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -193,6 +199,7 @@ services:
       - COMPONENT_NAME=upf
     volumes:
       - ./upf:/mnt/upf
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -230,6 +237,7 @@ services:
       - COMPONENT_NAME=amf
     volumes:
       - ./amf:/mnt/amf
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -259,6 +267,7 @@ services:
       - COMPONENT_NAME=pcf
     volumes:
       - ./pcf:/mnt/pcf
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -283,6 +292,7 @@ services:
       - COMPONENT_NAME=bsf
     volumes:
       - ./bsf:/mnt/bsf
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -306,6 +316,7 @@ services:
       - COMPONENT_NAME=nssf
     volumes:
       - ./nssf:/mnt/nssf
+      - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
