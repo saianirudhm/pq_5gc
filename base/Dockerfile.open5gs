@@ -18,10 +18,11 @@ WORKDIR /open5gs
 # Server side
 RUN sed -i "s/SSL_CTX_set1_curves_list(ssl_ctx, \"[^\"]*\")/SSL_CTX_set1_curves_list(ssl_ctx, \"$KEM\")/" lib/sbi/nghttp2-server.c
 # Client side
-RUN sed -i '/struct ogs_sbi_client_s {/a\    char *kem_group;' lib/sbi/client.h
-RUN sed -i '/ogs_assert(addr6);/a\    client->kem_group = strdup("'"$KEM"'");' lib/sbi/client.c
-RUN sed -i '/return CURLE_OK;/i\    SSL_CTX_set1_groups_list(ctx, client->kem_group);' lib/sbi/client.c
-
+#RUN sed -i 's/if (client->sslkeylog) {/if (1) {/' lib/sbi/client.c
+#RUN sed -i '/SSL_CTX_set_app_data(ctx, client->sslkeylog);/i\    SSL_CTX_set1_groups_list(ctx, "'"$KEM"'");' lib/sbi/client.c
+RUN sed -i 's/if (client->sslkeylog) {/if (1) { \/\* Always set SSL context for KEM \*\//' lib/sbi/client.c
+RUN sed -i 's/SSL_CTX_set_app_data(ctx, client->sslkeylog);/if (client->sslkeylog) SSL_CTX_set_app_data(ctx, client->sslkeylog);/' lib/sbi/client.c
+RUN sed -i '/if (client->sslkeylog) SSL_CTX_set_app_data(ctx, client->sslkeylog);/i\    SSL_CTX_set1_groups_list(ctx, "'$KEM'");' lib/sbi/client.c
 
 # --- Build Open5GS against custom curl/openssl 
 RUN meson build --prefix=`pwd`/install \
