@@ -7,6 +7,7 @@ global:
 logger:
     file:
       path: /open5gs/install/var/log/open5gs/udr.log
+#    level: debug
 
 udr:
   default:

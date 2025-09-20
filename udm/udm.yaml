@@ -1,6 +1,7 @@
 logger:
     file:
       path: /open5gs/install/var/log/open5gs/udm.log
+#    level: debug
 
 global:
   max:
