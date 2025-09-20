@@ -5,27 +5,14 @@ ENV PATH="/usr/local/curl/bin:/usr/local/openssl/bin:$PATH"
 ENV PKG_CONFIG_PATH="/usr/local/curl/lib/pkgconfig:/usr/local/openssl/lib64/pkgconfig"
 ENV LD_LIBRARY_PATH="/usr/local/curl/lib:/usr/local/openssl/lib64"
 
-# --- Pass KEM as build arg
-ARG KEM=P-256
-
 # --- Clone Open5GS
-RUN git clone --recursive https://github.com/open5gs/open5gs /open5gs && \
-    cd /open5gs && \
-    git checkout 8e286b67f1ccdd1d6bc31d36b553991337583f33 
+RUN git clone --recursive --branch pqc-mlkem \ 
+    https://github.com/saianirudhm/open5gs.git
 
-# --- Modify lib/sbi/nghttp2-server.c to fix KEM
+# --- Build Open5GS against custom curl/openssl
 WORKDIR /open5gs
-# Server side
-RUN sed -i "s/SSL_CTX_set1_curves_list(ssl_ctx, \"[^\"]*\")/SSL_CTX_set1_curves_list(ssl_ctx, \"$KEM\")/" lib/sbi/nghttp2-server.c
-# Client side
-#RUN sed -i 's/if (client->sslkeylog) {/if (1) {/' lib/sbi/client.c
-#RUN sed -i '/SSL_CTX_set_app_data(ctx, client->sslkeylog);/i\    SSL_CTX_set1_groups_list(ctx, "'"$KEM"'");' lib/sbi/client.c
-RUN sed -i 's/if (client->sslkeylog) {/if (1) { \/\* Always set SSL context for KEM \*\//' lib/sbi/client.c
-RUN sed -i 's/SSL_CTX_set_app_data(ctx, client->sslkeylog);/if (client->sslkeylog) SSL_CTX_set_app_data(ctx, client->sslkeylog);/' lib/sbi/client.c
-RUN sed -i '/if (client->sslkeylog) SSL_CTX_set_app_data(ctx, client->sslkeylog);/i\    SSL_CTX_set1_groups_list(ctx, "'$KEM'");' lib/sbi/client.c
 
-# --- Build Open5GS against custom curl/openssl 
-RUN meson build --prefix=`pwd`/install \
+RUN meson build --prefix=/open5gs/install \
     -Dpkg_config_path="/usr/local/curl/lib/pkgconfig:/usr/local/openssl/lib64/pkgconfig" && \
     ninja -C build && \
     cd build && ninja install && \
