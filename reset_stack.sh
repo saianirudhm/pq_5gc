@@ -15,3 +15,12 @@ rm -rf certs/
 
 # Start services
 ./up.sh
+
+# Deploy UEs
+./run-ues.sh
+
+# Copy log file to host
+docker cp ue:/tmp/ue_times.log ue_logs/ue_times.log
+
+# Calculate average registration time
+python3 parse_ue_times.py

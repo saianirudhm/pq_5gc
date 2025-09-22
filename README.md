@@ -37,9 +37,18 @@ Similarly, the full stack can be brought down by running:
 ./down.sh
 ```
 
+Finally, this command puts down the whole stack, regenerates the certificates and starts a new stack according to the settings in .env. 
+It also simulates the experiment of connecting 100 UEs and recording the registration time (for now):
+```
+./reset_stack.sh
+```
+
 
 ### TODO
 
 - Clean up .env
 - Clean up smf config, init and all 4g related utilities
 - Manage instances of metrics servers for all NFs
+- Automate choice of KEM when building open5gs image
+- Make a clean way to populate mongodb automatically for large number of UEs
+

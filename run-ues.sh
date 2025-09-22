@@ -31,4 +31,3 @@ while IFS=, read -r imsi k opc; do
     echo "[+] Finished UE $i"
 done < <(tail -n +2 "$CSV")
 
-docker cp ue:/tmp/ue_times.log ue_logs/ue_times.log
