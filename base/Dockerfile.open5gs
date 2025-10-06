@@ -50,6 +50,7 @@ ENV LD_LIBRARY_PATH="/usr/local/curl/lib:/usr/local/openssl/lib64"
 # Install minimal runtime dependencies
 RUN apt-get update && apt-get install -y \
     ca-certificates \
+    gettext-base \
     gnupg \
     iproute2 \
     iputils-ping \
@@ -69,6 +70,7 @@ RUN apt-get update && apt-get install -y \
     net-tools \
     python3 \
     python3-pip \
+    supervisor \
     zlib1g \
     && pip3 install click \
     && rm -rf /var/lib/apt/lists/*
@@ -100,4 +102,6 @@ RUN ldconfig && update-ca-certificates
 WORKDIR /open5gs
 
 COPY open5gs_init.sh /
+COPY nf.conf.template /mnt/
+
 CMD ["/open5gs_init.sh"]

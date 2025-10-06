@@ -48,7 +48,5 @@ It also simulates the experiment of connecting 100 UEs and recording the registr
 
 - Clean up .env
 - Clean up smf config, init and all 4g related utilities
-- Manage instances of metrics servers for all NFs
 - Automate choice of KEM when building open5gs image
-- Make a clean way to populate mongodb automatically for large number of UEs
-
+- Separate/remove webui from open5gs image

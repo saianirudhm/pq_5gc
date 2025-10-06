@@ -34,8 +34,10 @@ sed -i 's|MNC|'$MNC'|g' install/etc/open5gs/nrf.yaml
 sed -i 's|MAX_NUM_UE|'$MAX_NUM_UE'|g' install/etc/open5gs/nrf.yaml
 sed -i 's|TLS_DIR|'$TLS_DIR'|g' install/etc/open5gs/nrf.yaml
 
-cd install/bin
-exec ./open5gs-nrfd $@
+# cd install/bin
+# exec ./open5gs-nrfd $@
+
+exec supervisord -n 
 
 # Sync docker time
 #ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone

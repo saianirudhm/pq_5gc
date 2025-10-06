@@ -36,8 +36,10 @@ sed -i 's|TLS_DIR|'$TLS_DIR'|g' install/etc/open5gs/udm.yaml
 cp /mnt/udm/curve25519-1.key install/etc/open5gs/hnet
 cp /mnt/udm/secp256r1-2.key install/etc/open5gs/hnet
 
-cd install/bin
-exec ./open5gs-udmd $@
+# cd install/bin
+# exec ./open5gs-udmd $@
+
+exec supervisord -n 
 
 # Sync docker time
 #ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone

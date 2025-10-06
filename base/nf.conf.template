@@ -1,0 +1,11 @@
+[program:${COMPONENT_NAME}]
+command=/open5gs/install/bin/open5gs-${COMPONENT_NAME}d
+directory=/open5gs/install/bin
+autostart=true
+autorestart=true
+user=root
+redirect_stderr=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0

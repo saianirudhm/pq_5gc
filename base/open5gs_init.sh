@@ -28,6 +28,9 @@
 
 export LD_LIBRARY_PATH=/open5gs/install/lib/$(uname -m)-linux-gnu
 
+# Setting supervisord program config
+envsubst < /mnt/nf.conf.template > /etc/supervisor/conf.d/open5gs-${COMPONENT_NAME}.conf
+
 if [[ -z "$COMPONENT_NAME" ]]; then
 	echo "Error: COMPONENT_NAME environment variable not set"; exit 1;
 elif [[ "$COMPONENT_NAME" =~ ^(amf[[:digit:]]*$) ]]; then

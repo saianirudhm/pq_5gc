@@ -70,8 +70,10 @@ sed -i 's|TLS_DIR|'$TLS_DIR'|g' install/etc/open5gs/smf.yaml
 # Generate TLS certificates
 ./install/etc/freeDiameter/make_certs.sh install/etc/freeDiameter
 
-cd install/bin
-exec ./open5gs-smfd $@
+# cd install/bin
+# exec ./open5gs-smfd $@
+
+exec supervisord -n 
 
 # Sync docker time
 #ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone

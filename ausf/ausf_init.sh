@@ -33,8 +33,10 @@ sed -i 's|NRF_IP|'$NRF_IP'|g' install/etc/open5gs/ausf.yaml
 sed -i 's|MAX_NUM_UE|'$MAX_NUM_UE'|g' install/etc/open5gs/ausf.yaml
 sed -i 's|TLS_DIR|'$TLS_DIR'|g' install/etc/open5gs/ausf.yaml
 
-cd install/bin
-exec ./open5gs-ausfd $@
+# cd install/bin
+# exec ./open5gs-ausfd $@
+
+exec supervisord -n 
 
 # Sync docker time
 #ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone

@@ -37,8 +37,10 @@ sed -i 's|MAX_NUM_UE|'$MAX_NUM_UE'|g' install/etc/open5gs/pcf.yaml
 sed -i 's|TLS_DIR|'$TLS_DIR'|g' install/etc/open5gs/pcf.yaml
 
 sleep 10
-cd install/bin
-exec ./open5gs-pcfd $@
+# cd install/bin
+# exec ./open5gs-pcfd $@
+
+exec supervisord -n 
 
 # Sync docker time
 #ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone

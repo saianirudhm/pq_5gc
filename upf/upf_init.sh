@@ -73,8 +73,10 @@ sed -i 's|MAX_NUM_UE|'$MAX_NUM_UE'|g' install/etc/open5gs/upf.yaml
 sed -i 's|UPF_INTERNET_APN_IF_NAME|'$UPF_INTERNET_APN_IF_NAME'|g' install/etc/open5gs/upf.yaml
 sed -i 's|UPF_IMS_APN_IF_NAME|'$UPF_IMS_APN_IF_NAME'|g' install/etc/open5gs/upf.yaml
 
-cd install/bin
-exec ./open5gs-upfd $@
+# cd install/bin
+# exec ./open5gs-upfd $@
+
+exec supervisord -n 
 
 # Sync docker time
 #ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone

@@ -37,8 +37,10 @@ sed -i 's|TAC|'$TAC'|g' install/etc/open5gs/amf.yaml
 sed -i 's|MAX_NUM_UE|'$MAX_NUM_UE'|g' install/etc/open5gs/amf.yaml
 sed -i 's|TLS_DIR|'$TLS_DIR'|g' install/etc/open5gs/amf.yaml
 
-cd install/bin
-exec ./open5gs-amfd $@
+# cd install/bin
+# exec ./open5gs-amfd $@
+
+exec supervisord -n 
 
 # Sync docker time
 #ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
