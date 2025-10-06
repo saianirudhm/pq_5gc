@@ -12,6 +12,9 @@ RUN git clone --recursive --branch pqc-mlkem \
 # --- Build Open5GS against custom curl/openssl
 WORKDIR /open5gs
 
+# --- Set KEM used from commit SHA
+RUN git checkout 81d073deb4fe60579a9904f92c2a323cbd9068a8
+
 RUN meson build --prefix=/open5gs/install \
     -Dpkg_config_path="/usr/local/curl/lib/pkgconfig:/usr/local/openssl/lib64/pkgconfig" && \
     ninja -C build && \
