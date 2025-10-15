@@ -5,15 +5,18 @@ ENV PATH="/usr/local/curl/bin:/usr/local/openssl/bin:$PATH"
 ENV PKG_CONFIG_PATH="/usr/local/curl/lib/pkgconfig:/usr/local/openssl/lib64/pkgconfig"
 ENV LD_LIBRARY_PATH="/usr/local/curl/lib:/usr/local/openssl/lib64"
 
+ARG KEM_ALGORITHM=MLKEM512
+
 # --- Clone Open5GS
-RUN git clone --recursive --branch pqc-mlkem \ 
+RUN git clone --recursive --branch var-kem \ 
     https://github.com/saianirudhm/open5gs.git
 
 # --- Build Open5GS against custom curl/openssl
 WORKDIR /open5gs
 
-# --- Set KEM used from commit SHA
-RUN git checkout 81d073deb4fe60579a9904f92c2a323cbd9068a8
+RUN sed -i "s/\"MLKEM512\"/\"${KEM_ALGORITHM}\"/g" lib/sbi/client.c && \
+    sed -i "s/Using key exchange algorithm: MLKEM512/Using key exchange algorithm: ${KEM_ALGORITHM}/g" lib/sbi/client.c && \
+    sed -i "s/\"MLKEM512\"/\"${KEM_ALGORITHM}\"/g" lib/sbi/nghttp2-server.c
 
 RUN meson build --prefix=/open5gs/install \
     -Dpkg_config_path="/usr/local/curl/lib/pkgconfig:/usr/local/openssl/lib64/pkgconfig" && \

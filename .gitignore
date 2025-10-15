@@ -3,3 +3,4 @@ log/
 **/*.db
 certs/
 **/*.csv
+*.pcap
