@@ -12,6 +12,8 @@ RUN apt-get update && apt-get install -y \
     curl \
     wget \
     git \
+    astyle \
+    gcc \
     build-essential \
     cmake \
     autotools-dev \
@@ -25,6 +27,14 @@ RUN apt-get update && apt-get install -y \
     python3-pip \
     python3-setuptools \
     python3-wheel \
+    python3-pytest \
+    python3-pytest-xdist \
+    unzip \
+    xsltproc \
+    doxygen \
+    graphviz \
+    python3-yaml \
+    valgrind \
     ninja-build \
     meson \
     flex \
@@ -52,6 +62,38 @@ RUN mkdir -p /etc/apt/keyrings && \
     echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_$NODE_MAJOR.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list && \
     apt-get update && apt-get install nodejs -y
 
+# Build LibOQS
+RUN git clone -b main https://github.com/open-quantum-safe/liboqs.git /tmp/liboqs && \
+    cd /tmp/liboqs && \
+    mkdir build && cd build && \
+    cmake -GNinja .. \
+    # List of KEMs to enable
+    -DOQS_ENABLE_KEM_ML=ON \
+    -DOQS_ENABLE_KEM_HQC=ON \
+    -DOQS_ENABLE_KEM_BIKE=OFF \
+    -DOQS_ENABLE_KEM_FRODO=OFF \
+    -DOQS_ENABLE_KEM_KYBER=OFF \
+    -DOQS_ENABLE_KEM_NTRU=OFF \
+    -DOQS_ENABLE_KEM_CLASSIC_MCELIECE=OFF \
+    -DOQS_ENABLE_KEM_SIKE=OFF \
+    -DOQS_ENABLE_KEM_SIDH=OFF \
+    # List of DSAs to enable
+    -DOQS_ENABLE_SIG_ML=ON \
+    -DOQS_ENABLE_SIG_FALCON=ON \
+    -DOQS_ENABLE_SIG_SLH=ON \
+    -DOQS_ENABLE_SIG_CROSS=ON \
+    -DOQS_ENABLE_SIG_BIKE=OFF \
+    -DOQS_ENABLE_SIG_DILITHIUM=OFF \
+    -DOQS_ENABLE_SIG_FRODO=OFF \
+    -DOQS_ENABLE_SIG_SPHINCS=OFF \
+    -DOQS_ENABLE_SIG_MAYO=OFF \
+    -DOQS_ENABLE_SIG_OV=OFF \
+    -DOQS_ENABLE_SIG_SNOVA=OFF && \
+    ninja && \
+    ninja install && \
+    echo "/usr/local/lib" > /etc/ld.so.conf.d/liboqs.conf && \
+    ldconfig 
+
 # Build OpenSSL 3.5 with PQC support
 RUN git clone --depth 1 --branch openssl-3.5 https://github.com/openssl/openssl.git /tmp/openssl && \
     cd /tmp/openssl && \
@@ -61,6 +103,30 @@ RUN git clone --depth 1 --branch openssl-3.5 https://github.com/openssl/openssl.
     make install && \
     echo "/usr/local/openssl/lib64" > /etc/ld.so.conf.d/openssl.conf && \
     ldconfig
+
+# Build OQS-Provider
+RUN git clone --depth 1 https://github.com/open-quantum-safe/oqs-provider.git /tmp/oqs-provider 
+    
+COPY custom_generate.yml /tmp/oqs-provider/oqs-template/generate.yml
+
+ENV LIBOQS_SRC_DIR=/tmp/liboqs
+
+# Run the generator to regenerate all source files based on your YAML
+RUN cd /tmp/oqs-provider && \
+    pip3 install --no-cache-dir jinja2 tabulate && \ 
+    python3 oqs-template/generate.py --generate generate.yml
+
+RUN cd /tmp/oqs-provider && \
+    mkdir build && cd build && \
+    cmake .. -DOPENSSL_ROOT_DIR=/usr/local/openssl && \
+    cmake --build . -j$(nproc) && \
+    cmake --install . && \
+    ldconfig && \
+    rm -rf /tmp/oqs-provider && \
+    rm -rf /tmp/liboqs
+
+# Copy custom OpenSSL Config file
+COPY custom_openssl.cnf /usr/local/openssl/ssl/openssl.cnf
 
 # Clone and build curl against custom OpenSSL
 RUN git clone --depth 1 https://github.com/curl/curl.git /tmp/curl && \
@@ -81,3 +147,5 @@ RUN git clone --depth 1 https://github.com/curl/curl.git /tmp/curl && \
 # Remove system curl after building custom version
 RUN apt-get remove -y curl && \
     apt-get autoremove -y
+
+

@@ -1,0 +1,230 @@
+kems:
+  -
+    family: 'HQC'
+    name_group: 'hqc128'
+    nid: '65048'
+    nid_hybrid: '65049'
+    oqs_alg: 'OQS_KEM_alg_hqc_128'
+    enable_kem: true
+    extra_nids:
+      current:
+        - hybrid_group: "x25519"
+          nid: '65050'
+      old:
+        - implementation_version: NIST Round 3 submission
+          nist-round: 3
+          nid: '0x022C'
+        - implementation_version: NIST Round 3 submission
+          nist-round: 3
+          hybrid_group: secp256_r1
+          nid: '0x2F2C'
+        - implementation_version: NIST Round 3 submission
+          nist-round: 3
+          hybrid_group: x25519
+          nid: '0x2FAC'
+  -
+    family: 'HQC'
+    name_group: 'hqc192'
+    nid: '65051'
+    nid_hybrid: '65052'
+    oqs_alg: 'OQS_KEM_alg_hqc_192'
+    enable_kem: true
+    extra_nids:
+      current:
+        - hybrid_group: "x448"
+          nid: '65053'
+      old:
+        - implementation_version: NIST Round 3 submission
+          nist-round: 3
+          nid: '0x022D'
+        - implementation_version: NIST Round 3 submission
+          nist-round: 3
+          hybrid_group: secp384_r1
+          nid: '0x2F2D'
+        - implementation_version: NIST Round 3 submission
+          nist-round: 3
+          hybrid_group: x448
+          nid: '0x2FAD'
+  -
+    family: 'HQC'
+    name_group: 'hqc256'
+    nid: '65054'
+    nid_hybrid: '65055'
+    oqs_alg: 'OQS_KEM_alg_hqc_256'
+    enable_kem: true
+    extra_nids:
+      old:
+        - implementation_version: NIST Round 3 submission
+          nist-round: 3
+          nid: '0x022E'
+        - implementation_version: NIST Round 3 submission
+          nist-round: 3
+          hybrid_group: secp521_r1
+          nid: '0x2F2E'
+
+kem_nid_end: '0xFE06'
+kem_nid_hybrid_end: '0xFE07'
+# need to edit ssl_local.h macros IS_OQS_KEM_CURVEID and IS_OQS_KEM_HYBRID_CURVEID with the above _end values
+
+# Next free signature ID: 0xff63
+sigs:
+  -
+    family: 'Falcon'
+    variants:
+      -
+        name: 'falcon512'
+        pretty_name: 'Falcon-512'
+        oqs_meth: 'OQS_SIG_alg_falcon_512'
+        oid: '1.3.9999.3.11'
+        code_point: '0xfed7'
+        supported_encodings: ['draft-uni-qsckeys-falcon-00/sk-pk']
+        enable: true
+        enable_tls: true
+        mix_with: [{'name': 'p256',
+                    'pretty_name': 'ECDSA p256',
+                    'oid': '1.3.9999.3.12',
+                    'code_point': '0xfed8'},
+                   {'name': 'rsa3072',
+                    'pretty_name': 'RSA3072',
+                    'oid': '1.3.9999.3.13',
+                    'code_point': '0xfed9'}]
+        extra_nids:
+          old:
+            - implementation_version: PQClean Round 3 version labelled 20211101
+              nist-round: 3
+              oid: '1.3.9999.3.6'
+              code_point: '0xfeae'
+              mix_with: [{'name': 'p256',
+                          'pretty_name': 'ECDSA p256',
+                          'oid': '1.3.9999.3.7',
+                          'code_point': '0xfeaf'},
+                         {'name': 'rsa3072',
+                          'pretty_name': 'RSA3072',
+                          'oid': '1.3.9999.3.8',
+                          'code_point': '0xfeb0'}]
+            - implementation_version: NIST Round 3 submission
+              nist-round: 3
+              oid: '1.3.9999.3.1'
+              code_point: '0xfe0b'
+              mix_with: [{'name': 'p256',
+                          'pretty_name': 'ECDSA p256',
+                          'oid': '1.3.9999.3.2',
+                          'code_point': '0xfe0c'},
+                         {'name': 'rsa3072',
+                          'pretty_name': 'RSA3072',
+                          'oid': '1.3.9999.3.3',
+                          'code_point': '0xfe0d'}]
+      -
+        name: 'falconpadded512'
+        pretty_name: 'Falcon-padded-512'
+        oqs_meth: 'OQS_SIG_alg_falcon_padded_512'
+        oid: '1.3.9999.3.16'
+        code_point: '0xfedc'
+        supported_encodings: ['draft-uni-qsckeys-falcon-00/sk-pk']
+        enable: true
+        enable_tls: true
+        mix_with: [{'name': 'p256',
+                    'pretty_name': 'ECDSA p256',
+                    'oid': '1.3.9999.3.17',
+                    'code_point': '0xfedd'},
+                   {'name': 'rsa3072',
+                    'pretty_name': 'RSA3072',
+                    'oid': '1.3.9999.3.18',
+                    'code_point': '0xfede'}]
+      -
+        name: 'falcon1024'
+        pretty_name: 'Falcon-1024'
+        oqs_meth: 'OQS_SIG_alg_falcon_1024'
+        oid: '1.3.9999.3.14'
+        code_point: '0xfeda'
+        supported_encodings: ['draft-uni-qsckeys-falcon-00/sk-pk']
+        enable: true
+        enable_tls: true
+        mix_with: [{'name': 'p521',
+                    'pretty_name': 'ECDSA p521',
+                    'oid': '1.3.9999.3.15',
+                    'code_point': '0xfedb'}]
+        extra_nids:
+          old:
+            - implementation_version: PQClean Round 3 version labelled 20211101
+              nist-round: 3
+              oid: '1.3.9999.3.9'
+              code_point: '0xfeb1'
+              mix_with: [{'name': 'p521',
+                          'pretty_name': 'ECDSA p521',
+                          'oid': '1.3.9999.3.10',
+                          'code_point': '0xfeb2'}]
+            - implementation_version: NIST Round 3 submission
+              nist-round: 3
+              oid: '1.3.9999.3.4'
+              code_point: '0xfe0e'
+              mix_with: [{'name': 'p521',
+                          'pretty_name': 'ECDSA p521',
+                          'oid': '1.3.9999.3.5',
+                          'code_point': '0xfe0f'}]
+      -
+        name: 'falconpadded1024'
+        pretty_name: 'Falcon-padded-1024'
+        oqs_meth: 'OQS_SIG_alg_falcon_padded_1024'
+        oid: '1.3.9999.3.19'
+        code_point: '0xfedf'
+        supported_encodings: ['draft-uni-qsckeys-falcon-00/sk-pk']
+        enable: true
+        enable_tls: true
+        mix_with: [{'name': 'p521',
+                    'pretty_name': 'ECDSA p521',
+                    'oid': '1.3.9999.3.20',
+                    'code_point': '0xfee0'}]
+  -
+    family: 'CROSS'
+    variants:
+      # RSDP 128
+      -
+        name: 'CROSSrsdp128balanced'
+        pretty_name: 'CROSS-rsdp-128-balanced'
+        oqs_meth: 'OQS_SIG_alg_cross_rsdp_128_balanced'
+        oid: '1.3.6.1.4.1.62245.2.1.1.2.2'
+        code_point: '0xff53'
+        enable: true
+        enable_tls: true
+      -
+        name: 'CROSSrsdp128fast'
+        pretty_name: 'CROSS-rsdp-128-fast'
+        oqs_meth: 'OQS_SIG_alg_cross_rsdp_128_fast'
+        oid: '1.3.6.1.4.1.62245.2.1.2.2.2'
+        code_point: '0xff54'
+        enable: true
+        enable_tls: true
+      -
+        name: 'CROSSrsdp128small'
+        pretty_name: 'CROSS-rsdp-128-small'
+        oqs_meth: 'OQS_SIG_alg_cross_rsdp_128_small'
+        oid: '1.3.6.1.4.1.62245.2.1.3.2.2'
+        code_point: '0xff55'
+        enable: true
+        enable_tls: true
+      # RSDP 192
+      -
+        name: 'CROSSrsdp192balanced'
+        pretty_name: 'CROSS-rsdp-192-balanced'
+        oqs_meth: 'OQS_SIG_alg_cross_rsdp_192_balanced'
+        oid: '1.3.6.1.4.1.62245.2.1.4.2.2'
+        code_point: '0xff56'
+        enable: true
+        enable_tls: true
+      -
+        name: 'CROSSrsdp192fast'
+        pretty_name: 'CROSS-rsdp-192-fast'
+        oqs_meth: 'OQS_SIG_alg_cross_rsdp_192_fast'
+        oid: '1.3.6.1.4.1.62245.2.1.5.2.2'
+        code_point: '0xff57'
+        enable: true
+        enable_tls: true
+      -
+        name: 'CROSSrsdp192small'
+        pretty_name: 'CROSS-rsdp-192-small'
+        oqs_meth: 'OQS_SIG_alg_cross_rsdp_192_small'
+        oid: '1.3.6.1.4.1.62245.2.1.6.2.2'
+        code_point: '0xff58'
+        enable: true
+        enable_tls: true

@@ -1,4 +1,4 @@
-FROM pq_base AS builder
+FROM pq_base:test AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PATH="/usr/local/curl/bin:/usr/local/openssl/bin:$PATH"
@@ -96,6 +96,7 @@ COPY --from=builder /usr/local/openssl /usr/local/openssl
 COPY --from=builder /usr/local/curl /usr/local/curl
 COPY --from=builder /etc/ld.so.conf.d/openssl.conf /etc/ld.so.conf.d/
 COPY --from=builder /etc/ld.so.conf.d/curl.conf /etc/ld.so.conf.d/
+COPY --from=builder /usr/local/openssl/lib64/ossl-modules /usr/local/openssl/lib64/ossl-modules
 
 # Copy Open5GS installation
 COPY --from=builder /open5gs/install /open5gs/install

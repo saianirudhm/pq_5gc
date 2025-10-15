@@ -9,7 +9,7 @@ The following docker images have to be built first or can be pulled from pre-bui
 
 1. MongoDB version 4.4, which can directly be pulled with docker (versions 5.x and above do not work immediately as they require AVX support)
 
-2. Open5GS, which can be built from the Dockerfiles in /base (clones from a fork of the original repo, use commit SHA to fix KEM)
+2. Open5GS, which can be built from the Dockerfiles in /base (clones from a fork of the original repo, use --build-arg to fix KEM)
 
 3. UERANSIM, which can be built from the Dockerfile in /ueransim (clones from a fork of the original repo to enable logging timestamps)
 
@@ -104,5 +104,5 @@ Finally, this command puts down the whole stack, regenerates the certificates an
 
 - Clean up .env
 - Clean up smf config, init and all 4g related utilities
-- Automate choice of KEM when building open5gs image
 - Separate/remove webui from open5gs image
+- Try to trim down image sizes
