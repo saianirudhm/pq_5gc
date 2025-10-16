@@ -14,10 +14,7 @@ rm -rf certs/
 ./gen-all.sh
 
 # Start services
-#./up.sh
-
-# Deploy UEs
-./cold_start.sh
+./up.sh
 
 # Copy log file to host
 #docker cp ue:/tmp/ue_times.log ue_logs/ue_times.log

@@ -1,4 +1,4 @@
-FROM pq_base:test AS builder
+FROM pq_base AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PATH="/usr/local/curl/bin:/usr/local/openssl/bin:$PATH"
@@ -15,7 +15,6 @@ RUN git clone --recursive --branch var-kem \
 WORKDIR /open5gs
 
 RUN sed -i "s/\"MLKEM512\"/\"${KEM_ALGORITHM}\"/g" lib/sbi/client.c && \
-    sed -i "s/Using key exchange algorithm: MLKEM512/Using key exchange algorithm: ${KEM_ALGORITHM}/g" lib/sbi/client.c && \
     sed -i "s/\"MLKEM512\"/\"${KEM_ALGORITHM}\"/g" lib/sbi/nghttp2-server.c
 
 RUN meson build --prefix=/open5gs/install \

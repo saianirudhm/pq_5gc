@@ -36,7 +36,7 @@ sed -i 's|MONGO_IP|'$MONGO_IP'|g' install/etc/open5gs/udr.yaml
 sed -i 's|MAX_NUM_UE|'$MAX_NUM_UE'|g' install/etc/open5gs/udr.yaml
 sed -i 's|TLS_DIR|'$TLS_DIR'|g' install/etc/open5gs/udr.yaml
 
-sleep 10
+# sleep 10
 # cd install/bin
 # exec ./open5gs-udrd $@
 
