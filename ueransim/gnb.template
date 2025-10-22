@@ -1,0 +1,11 @@
+[program:gnb]
+command=/UERANSIM/build/nr-gnb -c /UERANSIM/config/ueransim-gnb.yaml
+directory=/UERANSIM/build
+autostart=true
+autorestart=true
+user=root
+redirect_stderr=true
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0

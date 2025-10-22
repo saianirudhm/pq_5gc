@@ -46,7 +46,12 @@ RUN apt-get update && \
         libssl-dev \
         cmake
 
-# Clone and build UERANSIM
+# # Clone and build UERANSIM
+# RUN git clone https://github.com/aligungr/UERANSIM && \
+#     cd UERANSIM && git checkout tags/v3.2.6 && \
+#     make -j`nproc`
+
+# Custom UERANSIM with registration time logging only
 RUN git clone --depth 1 --branch feature/tls-measure \ 
     https://github.com/saianirudhm/UERANSIM.git ueransim-src && \
     cd ueransim-src && \
@@ -66,8 +71,13 @@ RUN apt-get update && \
         netbase \
         ifupdown \
         net-tools \
-        iputils-ping && \
+        iputils-ping \
+        supervisor && \
     apt-get autoremove -y && apt-get autoclean
+
+
+# COPY --from=builder /UERANSIM/build /UERANSIM/build
+# COPY --from=builder /UERANSIM/config /UERANSIM/config
 
 COPY --from=builder /ueransim-src/build /UERANSIM/build
 COPY --from=builder /ueransim-src/config /UERANSIM/config
@@ -76,4 +86,7 @@ COPY --from=builder /ueransim-src/config /UERANSIM/config
 WORKDIR /UERANSIM/build
 
 COPY ueransim_image_init.sh /
+COPY ue.template /mnt/
+COPY gnb.template /mnt/
+
 CMD ["/ueransim_image_init.sh"]
