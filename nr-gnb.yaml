@@ -1,6 +1,6 @@
 services:
   nr_gnb:
-    image: ${URS_IMAGE}
+    image: ${UE_IMAGE}
     container_name: gnb
     stdin_open: true
     tty: true

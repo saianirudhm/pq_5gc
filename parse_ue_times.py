@@ -1,8 +1,12 @@
 # parse_ue_times.py
 import re
+import sys
 
-# Path to your log file
-log_file = "ue_logs/ue_times.log"
+# Get log file from command line argument, or use default
+if len(sys.argv) > 1:
+    log_file = sys.argv[1]
+else:
+    log_file = "ue_logs/ue_times.log"
 
 times = []
 
@@ -15,7 +19,11 @@ with open(log_file, "r") as f:
 
 if times:
     avg = sum(times) / len(times)
+    variance = sum((t - avg) ** 2 for t in times) / len(times)
+    std_dev = variance ** 0.5
+    
     print(f"Number of entries: {len(times)}")
-    print(f"Average Time (ns): {avg}")
+    print(f"Average Time (ns): {avg:.2f} ± {std_dev:.2f}")
+    print(f"Average Time (s):  {avg/1e9:.6f} ± {std_dev/1e9:.6f}")
 else:
     print("No valid time entries found.")
