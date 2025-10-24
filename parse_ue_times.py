@@ -23,7 +23,6 @@ if times:
     std_dev = variance ** 0.5
     
     print(f"Number of entries: {len(times)}")
-    print(f"Average Time (ns): {avg:.2f} ± {std_dev:.2f}")
-    print(f"Average Time (s):  {avg/1e9:.6f} ± {std_dev/1e9:.6f}")
+    print(f"Average Time (s): {avg:.2f} ± {std_dev:.2f}")
 else:
     print("No valid time entries found.")

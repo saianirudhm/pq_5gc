@@ -4,3 +4,5 @@ log/
 certs/
 **/*.csv
 *.pcap
+captures/
+ue_logs/

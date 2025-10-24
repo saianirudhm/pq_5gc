@@ -5,8 +5,9 @@ CASE=${1:-concurrent}  # "concurrent" or "sequential" or "rolling" or "staggered
 NUM_RUNS=${2:-10}
 
 # Timing parameters (adjust based on your KEM/DSA)
-STARTUP_WAIT=10
-REG_WAIT=10
+STARTUP_WAIT=5
+REG_WAIT=5
+COOLDOWN=2
 
 echo "=========================================="
 echo "Measuring $CASE restart configuration"
@@ -110,7 +111,7 @@ for i in $(seq $NUM_RUNS); do
     # Longer delay between runs to let system cool down and resources settle
     # Important for heavy PQC to avoid resource exhaustion
     if [ $i -lt $NUM_RUNS ]; then
-        sleep 5
+        sleep $COOLDOWN
     fi
 done
 
