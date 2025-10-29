@@ -4,9 +4,11 @@ set -euo pipefail
 NUM_ITER=${1:-10}
 
 # PQC combinations to test
-KEMS=("p256" "mlkem512" "hqc128")
-# DSAS=("ED25519" "MLDSA44" "SLH-DSA-SHA2-128s" "falcon512" "CROSSrsdp128balanced")
-DSAS=("falcon512" "CROSSrsdp128balanced")
+# KEMS=("p256" "mlkem512" "hqc128")
+KEMS=("hqc256")
+# DSAS=("ED25519" "SLH-DSA-SHA2-128s" "falcon512" "CROSSrsdp128balanced")
+DSAS=("CROSSrsdp192balanced")
+# DSAS=("MLDSA44" "falcon512" "CROSSrsdp128balanced")
 
 echo "=========================================="
 echo "PQC Performance Measurement Campaign"
@@ -18,16 +20,15 @@ echo ""
 # Create results directory
 mkdir -p results
 
-# Master CSV with all raw data
+# Master CSV with all raw data (startup and UE registration)
 MASTER_CSV="results/all_measurements.csv"
 echo "kem,dsa,iteration,startup_time,ue_reg_time" > $MASTER_CSV
 
-# Summary CSV with statistics
-SUMMARY_CSV="results/summary_statistics.csv"
-echo "kem,dsa,startup_mean,startup_std,uereg_mean,uereg_std" > $SUMMARY_CSV
-
 combo_num=0
 total_combos=$((${#KEMS[@]} * ${#DSAS[@]}))
+
+echo "[+] Bringing down any existing stacks..."
+./down.sh >/dev/null
 
 for dsa in "${DSAS[@]}"; do
     
@@ -40,7 +41,7 @@ for dsa in "${DSAS[@]}"; do
     
     # Regenerate certificates for this DSA
     echo "[+] Regenerating certificates..."
-    rm -rf certs/
+    sudo rm -rf certs/
     ./gen-ca.sh >/dev/null 2>&1
     ./gen-all.sh >/dev/null 2>&1
     
@@ -60,7 +61,7 @@ for dsa in "${DSAS[@]}"; do
         echo "[+] Starting stack..."
         ./up.sh >/dev/null 2>&1
         
-        # Run measurements for this combination
+        # Run combined startup and UE registration measurements
         ./measure_single_combo.sh $kem $dsa $NUM_ITER
         
         # Append individual results to master CSV
@@ -70,14 +71,14 @@ for dsa in "${DSAS[@]}"; do
         
         # Bring down the stack
         echo "[+] Stopping stack..."
-        ./down.sh >/dev/null 2>&1
+        ./down.sh >/dev/null
         
         echo ""
     done
     
     # Clear certificates after all KEMs tested with this DSA
     echo "[+] Clearing certificates for DSA=$dsa"
-    rm -rf certs/
+    sudo rm -rf certs/
 done
 
 echo ""
@@ -88,5 +89,5 @@ echo ""
 echo "Results saved to:"
 echo "  - Individual CSVs: results/<kem>_<dsa>.csv"
 echo "  - Master CSV: $MASTER_CSV"
+echo "  - Total measurements per combo: $NUM_ITER (startup + UE registration)"
 echo ""
-echo "Run './analyze_pqc_results.sh' to compute statistics"

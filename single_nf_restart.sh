@@ -120,11 +120,3 @@ tshark -r $PCAP_FILE -Y "tls.handshake and (ip.src == $NF_IP or ip.dst == $NF_IP
 echo ""
 echo "======================="
 echo ""
-
-# Analyze UE registration times if log exists
-if [ -f "ue_logs/ue_times_single_nf_${NF_TO_TEST}.log" ]; then
-    python3 parse_ue_times.py "ue_logs/ue_times_single_nf_${NF_TO_TEST}.log"
-fi
-
-echo ""
-echo "======================="

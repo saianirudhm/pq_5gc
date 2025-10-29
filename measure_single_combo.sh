@@ -1,15 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 
-# Cleanup function to kill background processes on exit
-cleanup() {
-    local exit_code=$?
-    # Kill any remaining tshark processes
-    sudo pkill -f "tshark.*combo_.*\.pcap" 2>/dev/null || true
-    exit $exit_code
-}
-trap cleanup EXIT INT TERM
-
 KEM=$1
 DSA=$2
 NUM_ITER=${3:-10}
@@ -49,9 +40,6 @@ for i in $(seq 1 $NUM_ITER); do
     # Light PQC: 10s, Medium PQC: 12s, Heavy PQC: 18s
     sleep 1
     
-    # Mark end of startup phase (for proper measurement separation)
-    STARTUP_END=$(date +%s.%N)
-    
     # Restart gNB and UE for cold start registration
     docker exec gnb supervisorctl restart gnb >/dev/null 2>&1
     sleep 0.5  # Reduced from 1s
@@ -68,11 +56,12 @@ for i in $(seq 1 $NUM_ITER); do
     sudo mv /tmp/combo_${i}.pcap captures/
     sudo chown $USER:$USER captures/combo_${i}.pcap
     
-    # Extract startup time (first ClientHello to last ServerHello BEFORE UE registration)
+    # Extract startup time (first ClientHello to NRF to last ServerHello from PCF)
     PCAP="captures/combo_${i}.pcap"
-    FIRST_CH=$(tshark -r $PCAP -Y "tls.handshake.type == 1" -T fields -e frame.time_epoch 2>/dev/null | head -n 1)
-    LAST_STARTUP_SH=$(tshark -r $PCAP -Y "tls.handshake.type == 2" -T fields -e frame.time_epoch 2>/dev/null | \
-        awk -v cutoff="$STARTUP_END" '$1 < cutoff {last=$1} END {print last}')
+    FIRST_CH=$(tshark -r $PCAP -Y "tls.handshake.type == 1 and ip.dst == 172.22.0.12" \
+        -T fields -e frame.time_epoch 2>/dev/null | head -n 1 || true)
+    LAST_STARTUP_SH=$(tshark -r $PCAP -Y "tls.handshake.type == 2 and ip.src == 172.22.0.27" \
+        -T fields -e frame.time_epoch 2>/dev/null | tail -n 1 || true)
     
     if [ -n "$FIRST_CH" ] && [ -n "$LAST_STARTUP_SH" ]; then
         STARTUP_TIME=$(echo "$LAST_STARTUP_SH - $FIRST_CH" | bc)
