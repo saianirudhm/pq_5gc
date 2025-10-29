@@ -85,7 +85,7 @@ RUN git clone -b main https://github.com/open-quantum-safe/liboqs.git /tmp/liboq
     -DOQS_ENABLE_SIG_BIKE=OFF \
     -DOQS_ENABLE_SIG_DILITHIUM=OFF \
     -DOQS_ENABLE_SIG_FRODO=OFF \
-    -DOQS_ENABLE_SIG_SPHINCS=OFF \
+    -DOQS_ENABLE_SIG_SPHINCS=ON \
     -DOQS_ENABLE_SIG_MAYO=OFF \
     -DOQS_ENABLE_SIG_OV=OFF \
     -DOQS_ENABLE_SIG_SNOVA=OFF && \

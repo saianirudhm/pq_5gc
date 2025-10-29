@@ -228,3 +228,22 @@ sigs:
         code_point: '0xff58'
         enable: true
         enable_tls: true
+  -
+    family: 'SPHINCS'
+    variants:
+      -
+        name: 'sphincssha2128fsimple'
+        pretty_name: 'SPHINCS+-SHA2-128f-simple'
+        oqs_meth: 'OQS_SIG_alg_sphincs_sha2_128f_simple'
+        oid: '1.3.9999.6.7.4'
+        code_point: '0xfea4'
+        enable: true
+        enable_tls: true
+      -
+        name: 'sphincssha2128ssimple'
+        pretty_name: 'SPHINCS+-SHA2-128s-simple'
+        oqs_meth: 'OQS_SIG_alg_sphincs_sha2_128s_simple'
+        oid: '1.3.9999.6.7.1'
+        code_point: '0xfea1'
+        enable: true
+        enable_tls: true
