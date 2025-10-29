@@ -62,6 +62,10 @@ if [ "$MODE" == "enable" ]; then
     sed -i 's|^    # docker exec scp supervisorctl start scp|    docker exec scp supervisorctl start scp|g' restart_nfs.sh
     sed -i 's|^    # sleep 0.1|    sleep 0.1|g' restart_nfs.sh
     
+    # Add SCP to measure_single_combo.sh NF_CONTAINERS
+    echo "[+] Adding SCP to measure_single_combo.sh..."
+    sed -i 's|^NF_CONTAINERS="nrf ausf|NF_CONTAINERS="nrf scp ausf|g' measure_single_combo.sh
+    
 elif [ "$MODE" == "disable" ]; then
     echo "[+] Disabling SCP in NF configs..."
     
@@ -104,6 +108,10 @@ elif [ "$MODE" == "disable" ]; then
     # Comment out SCP in staggered mode
     sed -i 's|^    docker exec scp supervisorctl start scp|    # docker exec scp supervisorctl start scp|g' restart_nfs.sh
     sed -i 's|^    sleep 0.1$|    # sleep 0.1|g' restart_nfs.sh
+    
+    # Remove SCP from measure_single_combo.sh NF_CONTAINERS
+    echo "[+] Removing SCP from measure_single_combo.sh..."
+    sed -i 's|^NF_CONTAINERS="nrf scp ausf|NF_CONTAINERS="nrf ausf|g' measure_single_combo.sh
 fi
 
 echo ""

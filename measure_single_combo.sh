@@ -15,10 +15,14 @@ echo ""
 mkdir -p captures
 mkdir -p ue_logs
 mkdir -p results
+mkdir -p cpu_logs
 
 # Output CSV for this combination
 COMBO_CSV="results/${KEM}_${DSA}.csv"
 echo "iteration,startup_time,ue_reg_time" > $COMBO_CSV
+
+# NF containers to monitor
+NF_CONTAINERS="nrf ausf udr udm smf upf amf pcf bsf"
 
 # Clear any previous captures and UE logs once
 rm -f captures/*.pcap 2>/dev/null || true
@@ -28,13 +32,23 @@ docker exec ue rm -f /tmp/ue_times.log 2>/dev/null || true
 for i in $(seq 1 $NUM_ITER); do
     echo "[+] Iteration $i / $NUM_ITER"
     
+    # Prepare CPU log file
+    # CPU_LOG="cpu_logs/${KEM}_${DSA}_iter${i}.csv"
+    # echo "timestamp,container,cpu_percent" > $CPU_LOG
+    
     # Start packet capture (only TLS traffic on port 7777)
     sudo tshark -i any -f "net 172.22.0.0/16 and port 7777" -w /tmp/combo_${i}.pcap 2>/dev/null &
     TCPDUMP_PID=$!
     sleep 0.5  # Reduced from 1s
+
+    # Start in-container CPU/memory monitoring RIGHT BEFORE NF restart
+    # for nf in $NF_CONTAINERS; do
+    #     docker exec -d $nf bash -c "/usr/local/bin/monitor_nf.sh 0.05 20 /tmp/nf_stats_\${HOSTNAME}.csv" 2>/dev/null
+    # done
+    # sleep 0.2
     
-    # Sequential restart of NFs
-    ./restart_nfs.sh sequential >/dev/null 2>&1
+    # Sequential restart of NFs (monitoring will capture this)
+    ./restart_nfs.sh rolling >/dev/null 2>&1
     
     # Wait for startup to complete (based on KEM weight)
     # Light PQC: 10s, Medium PQC: 12s, Heavy PQC: 18s
@@ -46,21 +60,35 @@ for i in $(seq 1 $NUM_ITER); do
     docker exec ue supervisorctl restart ue >/dev/null 2>&1
     
     # Wait for registration
-    sleep 3
+    sleep 2
+    
+    # Collect CPU/memory stats from all containers
+    # for nf in $NF_CONTAINERS; do
+    #     # Kill the monitoring process
+    #     docker exec $nf pkill -f monitor_nf.sh 2>/dev/null || true
+    #     sleep 0.1
+    #     # Copy the stats file
+    #     docker cp $nf:/tmp/nf_stats_${nf}.localdomain.csv /tmp/${nf}_stats.csv 2>/dev/null || true
+    #     if [ -f "/tmp/${nf}_stats.csv" ]; then
+    #         tail -n +2 /tmp/${nf}_stats.csv >> $CPU_LOG
+    #         rm /tmp/${nf}_stats.csv
+    #     fi
+    # done
     
     # Stop packet capture
     sudo kill $TCPDUMP_PID 2>/dev/null
     wait $TCPDUMP_PID 2>/dev/null || true
-    
+
     # Move and fix permissions
     sudo mv /tmp/combo_${i}.pcap captures/
     sudo chown $USER:$USER captures/combo_${i}.pcap
+    
     
     # Extract startup time (first ClientHello to NRF to last ServerHello from PCF)
     PCAP="captures/combo_${i}.pcap"
     FIRST_CH=$(tshark -r $PCAP -Y "tls.handshake.type == 1 and ip.dst == 172.22.0.12" \
         -T fields -e frame.time_epoch 2>/dev/null | head -n 1 || true)
-    LAST_STARTUP_SH=$(tshark -r $PCAP -Y "tls.handshake.type == 2 and ip.src == 172.22.0.27" \
+    LAST_STARTUP_SH=$(tshark -r $PCAP -Y "tls.handshake.type == 2 and ip.src == 172.22.0.27 and ip.dst == 172.22.0.12" \
         -T fields -e frame.time_epoch 2>/dev/null | tail -n 1 || true)
     
     if [ -n "$FIRST_CH" ] && [ -n "$LAST_STARTUP_SH" ]; then

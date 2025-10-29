@@ -31,8 +31,8 @@ pcf:
       client:
         nrf:
           - uri: https://nrf.localdomain:7777
-        scp:
-          - uri: https://scp.localdomain:7777
+        # scp:
+        #   - uri: https://scp.localdomain:7777
     metrics:
       server:
         - address: PCF_IP

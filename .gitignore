@@ -6,3 +6,6 @@ certs/
 *.pcap
 captures/
 ue_logs/
+results/
+cpu_logs/
+*.backup
