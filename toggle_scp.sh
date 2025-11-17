@@ -58,9 +58,8 @@ if [ "$MODE" == "enable" ]; then
     echo "[+] Adding SCP to restart_nfs.sh..."
     sed -i 's|^NFS="nrf ausf|NFS="nrf scp ausf|g' restart_nfs.sh
     
-    # Uncomment SCP in staggered mode
-    sed -i 's|^    # docker exec scp supervisorctl start scp|    docker exec scp supervisorctl start scp|g' restart_nfs.sh
-    sed -i 's|^    # sleep 0.1|    sleep 0.1|g' restart_nfs.sh
+    # Uncomment SCP in staggered mode (scp line + the sleep after it)
+    sed -i '/docker exec scp supervisorctl start scp/,/sleep \$STAGGERED_DELAY/ { s|^    # ||g }' restart_nfs.sh
     
     # Add SCP to measure_single_combo.sh NF_CONTAINERS
     echo "[+] Adding SCP to measure_single_combo.sh..."
@@ -105,9 +104,8 @@ elif [ "$MODE" == "disable" ]; then
     echo "[+] Removing SCP from restart_nfs.sh..."
     sed -i 's|^NFS="nrf scp ausf|NFS="nrf ausf|g' restart_nfs.sh
     
-    # Comment out SCP in staggered mode
-    sed -i 's|^    docker exec scp supervisorctl start scp|    # docker exec scp supervisorctl start scp|g' restart_nfs.sh
-    sed -i 's|^    sleep 0.1$|    # sleep 0.1|g' restart_nfs.sh
+    # Comment out SCP in staggered mode (scp line + the sleep after it)
+    sed -i '/docker exec scp supervisorctl start scp/,/sleep \$STAGGERED_DELAY/ { /^    [^#]/ s|^    |    # |g }' restart_nfs.sh
     
     # Remove SCP from measure_single_combo.sh NF_CONTAINERS
     echo "[+] Removing SCP from measure_single_combo.sh..."

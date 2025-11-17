@@ -6,7 +6,8 @@ NUM_ITER=${1:-10}
 # PQC combinations to test
 KEMS=("p256" "mlkem512" "hqc128")
 # KEMS=("p256")
-DSAS=("ED25519" "MLDSA44" "falcon512" "sphincssha2128ssimple" "CROSSrsdp128balanced")
+# DSAS=("ED25519" "MLDSA44" "falcon512" "CROSSrsdp128balanced" "sphincssha2128fsimple" "sphincssha2128ssimple")
+DSAS=("sphincssha2128fsimple" "sphincssha2128ssimple")
 # DSAS=("ED25519")
 # DSAS=("MLDSA44" "falcon512" "CROSSrsdp128balanced")
 

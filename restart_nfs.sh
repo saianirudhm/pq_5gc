@@ -2,8 +2,11 @@
 set -euo pipefail
 
 # NFS="nrf scp ausf udr udm smf amf pcf bsf"
-NFS="nrf ausf udr udm smf amf pcf bsf"
+NFS="nrf scp ausf udr udm smf amf pcf bsf"
 MODE=${1:-concurrent}  # Default to concurrent, pass "sequential" or "staggered" as arg
+
+ROLLING_DELAY=2.0
+STAGGERED_DELAY=1.0
 
 if [ "$MODE" == "sequential" ]; then
     # Fully sequential: stop all, then start all one-by-one
@@ -28,11 +31,11 @@ elif [ "$MODE" == "staggered" ]; then
     
     # Start critical services first with delays
     docker exec nrf supervisorctl start nrf >/dev/null 2>&1 &
-    # sleep 0.1
+    sleep $STAGGERED_DELAY
     
-    # docker exec scp supervisorctl start scp >/dev/null 2>&1 &
-    # sleep 0.1
-    
+docker exec scp supervisorctl start scp >/dev/null 2>&1 &
+sleep $STAGGERED_DELAY
+
     # Start all remaining NFs in parallel
     for nf in ausf udr udm smf amf pcf bsf; do
         docker exec $nf supervisorctl start $nf >/dev/null 2>&1 &
@@ -50,7 +53,7 @@ elif [ "$MODE" == "rolling" ]; then
     # Start NFs one by one with 0.1s delay
     for nf in $NFS; do
         docker exec $nf supervisorctl start $nf >/dev/null 2>&1 &
-        sleep 0.1
+        sleep $ROLLING_DELAY
     done
     
 else

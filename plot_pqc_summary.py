@@ -75,7 +75,7 @@ def main():
     data = load_summary_stats(summary_csv)
     
     # Define order of DSAs and KEMs
-    dsas = ['ED25519', 'MLDSA44', 'falcon512', 'CROSSrsdp128balanced']
+    dsas = ['ED25519', 'MLDSA44', 'falcon512', 'CROSSrsdp128balanced', 'sphincssha2128fsimple', 'sphincssha2128ssimple']
     kems = ['p256', 'mlkem512', 'hqc128']
     
     # Plot Core Startup Time

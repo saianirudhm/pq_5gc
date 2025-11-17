@@ -4,10 +4,11 @@ set -euo pipefail
 CASE=${1:-concurrent}  # "concurrent" or "sequential" or "rolling" or "staggered"
 NUM_RUNS=${2:-10}
 
-# Timing parameters (adjust based on your KEM/DSA)
-STARTUP_WAIT=5
-REG_WAIT=5
-COOLDOWN=2
+# Timing parameters 
+# 1, 20, 2 worked for heavy crypto 
+STARTUP_WAIT=1  # Match measure_single_combo.sh
+REG_WAIT=20
+COOLDOWN=2  # Increased to allow full state cleanup between runs
 
 echo "=========================================="
 echo "Measuring $CASE restart configuration"
@@ -19,16 +20,17 @@ echo ""
 # Create captures and results directories
 mkdir -p captures
 mkdir -p ue_logs
-rm -r captures/* 2>/dev/null || true
-rm -r ue_logs/* 2>/dev/null || true
+
 
 # Perform warmup run to clear any lingering state from ./up.sh
 echo "[*] Performing warmup run to clear initial state..."
+docker exec gnb supervisorctl stop gnb >/dev/null 2>&1
+docker exec ue supervisorctl stop ue >/dev/null 2>&1
 ./restart_nfs.sh $CASE >/dev/null 2>&1
 sleep $STARTUP_WAIT
-docker exec gnb supervisorctl restart gnb >/dev/null 2>&1
+docker exec gnb supervisorctl start gnb >/dev/null 2>&1
 sleep 1
-docker exec ue supervisorctl restart ue >/dev/null 2>&1    
+docker exec ue supervisorctl start ue >/dev/null 2>&1    
 sleep $REG_WAIT
 echo "[*] Warmup complete, starting measurements..."
 echo ""
@@ -37,6 +39,9 @@ echo ""
 echo "[*] Clearing UE log file..."
 docker exec ue rm -f /tmp/ue_times.log 2>/dev/null || true
 
+rm -r captures/* 2>/dev/null || true
+rm -r ue_logs/* 2>/dev/null || true
+
 # Create results CSV file with header
 RESULTS_FILE="results_${CASE}.csv"
 echo "run,startup_duration,startup_handshakes,startup_clienthellos,reg_handshakes,reg_clienthellos,gap_duration" > $RESULTS_FILE
@@ -44,8 +49,12 @@ echo "run,startup_duration,startup_handshakes,startup_clienthellos,reg_handshake
 for i in $(seq $NUM_RUNS); do
     echo "[+] Run $i / $NUM_RUNS"
     
-    # Start packet capture for ENTIRE run (startup + registration)
-    sudo tshark -i any -f "net 172.22.0.0/16" -w /tmp/${CASE}_run_${i}.pcap 2>/dev/null &
+    # Stop gNB and UE first to clear RAN state
+    docker exec gnb supervisorctl stop gnb >/dev/null 2>&1
+    docker exec ue supervisorctl stop ue >/dev/null 2>&1
+    
+    # Start packet capture (only TLS traffic on port 7777 - matching measure_single_combo.sh)
+    sudo tshark -i any -f "net 172.22.0.0/16 and port 7777" -w /tmp/${CASE}_run_${i}.pcap 2>/dev/null &
     TCPDUMP_PID=$!
     
     # Small delay to ensure tshark is ready
@@ -58,12 +67,12 @@ for i in $(seq $NUM_RUNS); do
     sleep $STARTUP_WAIT
     
     # Mark timestamp BEFORE triggering UE registration (end of startup phase)
-    STARTUP_END_TIMESTAMP=$(date +%s.%N)
+    BEFORE_UE_REG=$(date +%s.%N)
     
-    # Restart gNB and UE to trigger registration
-    docker exec gnb supervisorctl restart gnb >/dev/null 2>&1
+    # Start gNB and UE to trigger registration
+    docker exec gnb supervisorctl start gnb >/dev/null 2>&1
     sleep 1
-    docker exec ue supervisorctl restart ue >/dev/null 2>&1
+    docker exec ue supervisorctl start ue >/dev/null 2>&1
     
     # Wait for registration to complete
     sleep $REG_WAIT
@@ -74,50 +83,69 @@ for i in $(seq $NUM_RUNS); do
     
     # Move capture file and fix permissions
     sudo mv /tmp/${CASE}_run_${i}.pcap captures/
-    sudo chown $USER:$USER captures/${CASE}_run_${i}.pcap
+    sudo chown $(id -u):$(id -g) captures/${CASE}_run_${i}.pcap
+    sudo chmod 644 captures/${CASE}_run_${i}.pcap
     
-    # Extract TLS handshake timestamps (silent processing)
-    FIRST_CH=$(tshark -r captures/${CASE}_run_${i}.pcap -Y "tls.handshake.type == 1" -T fields -e frame.time_epoch 2>/dev/null | head -n 1)
-    LAST_STARTUP_SH=$(tshark -r captures/${CASE}_run_${i}.pcap -Y "tls.handshake.type == 2" -T fields -e frame.time_epoch 2>/dev/null | \
-        awk -v cutoff="$STARTUP_END_TIMESTAMP" '$1 < cutoff {last=$1} END {print last}')
-    FIRST_REG_CH=$(tshark -r captures/${CASE}_run_${i}.pcap -Y "tls.handshake.type == 1" -T fields -e frame.time_epoch 2>/dev/null | \
-        awk -v cutoff="$STARTUP_END_TIMESTAMP" '$1 > cutoff {print $1; exit}')
+    PCAP="captures/${CASE}_run_${i}.pcap"
+    
+    # Extract startup time (first ClientHello to NRF to last ServerHello before UE registration)
+    # EXACTLY matching measure_single_combo.sh timing logic
+    FIRST_CH=$(tshark -r $PCAP -Y "tls.handshake.type == 1 and ip.dst == 172.22.0.12" \
+        -T fields -e frame.time_epoch 2>/dev/null | head -n 1 || echo "")
+    
+    # Find last ServerHello before UE registration started
+    LAST_STARTUP_SH=$(tshark -r $PCAP -Y "tls.handshake.type == 2 and frame.time_epoch < $BEFORE_UE_REG" \
+        -T fields -e frame.time_epoch 2>/dev/null | tail -n 1 || echo "")
     
     if [ -n "$FIRST_CH" ] && [ -n "$LAST_STARTUP_SH" ]; then
-        STARTUP_DURATION=$(echo "$LAST_STARTUP_SH - $FIRST_CH" | bc)
-        if [ -n "$FIRST_REG_CH" ]; then
-            GAP=$(echo "$FIRST_REG_CH - $LAST_STARTUP_SH" | bc)
-        else
-            GAP="N/A"
-        fi
+        STARTUP_TIME=$(echo "$LAST_STARTUP_SH - $FIRST_CH" | bc)
     else
-        STARTUP_DURATION="N/A"
-        GAP="N/A"
+        STARTUP_TIME="N/A"
     fi
     
-    # Count handshakes (silent processing)
-    STARTUP_HS=$(tshark -r captures/${CASE}_run_${i}.pcap -Y "tls.handshake" -T fields -e frame.time_epoch 2>/dev/null | \
-        awk -v cutoff="$STARTUP_END_TIMESTAMP" '$1 < cutoff {count++} END {print count+0}')
-    REG_HS=$(tshark -r captures/${CASE}_run_${i}.pcap -Y "tls.handshake" -T fields -e frame.time_epoch 2>/dev/null | \
-        awk -v cutoff="$STARTUP_END_TIMESTAMP" '$1 > cutoff {count++} END {print count+0}')
-    STARTUP_CH=$(tshark -r captures/${CASE}_run_${i}.pcap -Y "tls.handshake.type == 1" -T fields -e frame.time_epoch 2>/dev/null | \
-        awk -v cutoff="$STARTUP_END_TIMESTAMP" '$1 < cutoff {count++} END {print count+0}')
-    REG_CH=$(tshark -r captures/${CASE}_run_${i}.pcap -Y "tls.handshake.type == 1" -T fields -e frame.time_epoch 2>/dev/null | \
-        awk -v cutoff="$STARTUP_END_TIMESTAMP" '$1 > cutoff {count++} END {print count+0}')
+    # Count startup handshakes (count ClientHellos only = number of handshakes initiated)
+    STARTUP_HS=$(tshark -r $PCAP -Y "tls.handshake.type == 1 and frame.time_epoch < $BEFORE_UE_REG" 2>/dev/null | wc -l || echo "0")
+    
+    # Count registration handshakes (count ClientHellos only)
+    REG_HS=$(tshark -r $PCAP -Y "tls.handshake.type == 1 and frame.time_epoch >= $BEFORE_UE_REG" 2>/dev/null | wc -l || echo "0")
+    
+    # Placeholder for UE reg time (will be filled from UERANSIM logs)
+    UE_REG_TIME="placeholder"
     
     # Write to CSV
-    echo "$i,$STARTUP_DURATION,$STARTUP_HS,$STARTUP_CH,$REG_HS,$REG_CH,$GAP" >> $RESULTS_FILE
+    echo "$i,$STARTUP_TIME,$STARTUP_HS,$UE_REG_TIME,$REG_HS" >> $RESULTS_FILE
+    
+    echo "  Startup: ${STARTUP_TIME}s, Startup HS: $STARTUP_HS, Reg HS: $REG_HS"
     
     # Longer delay between runs to let system cool down and resources settle
-    # Important for heavy PQC to avoid resource exhaustion
     if [ $i -lt $NUM_RUNS ]; then
         sleep $COOLDOWN
     fi
 done
 
 # Copy UE registration times log
+echo ""
 echo "[+] Extracting UE registration times from container..."
-docker cp ue:/tmp/ue_times.log ue_logs/ue_times_${CASE}.log 2>/dev/null || echo "Warning: No UE times log found"
+docker cp ue:/tmp/ue_times.log ue_logs/ue_times_${CASE}.log 2>/dev/null || touch ue_logs/ue_times_${CASE}.log
+
+# Parse UE registration times and update CSV
+if [ -s "ue_logs/ue_times_${CASE}.log" ]; then
+    # Extract UE registration times (already in seconds format)
+    UE_TIMES=($(grep "Time(ns):" ue_logs/ue_times_${CASE}.log | awk -F': ' '{print $2}'))
+    
+    # Update CSV with UE registration times
+    {
+        echo "run,startup_time,startup_handshakes,ue_reg_time,reg_handshakes"
+        tail -n +2 $RESULTS_FILE | while IFS=',' read -r run startup_time startup_hs placeholder reg_hs; do
+            idx=$((run - 1))
+            if [ $idx -lt ${#UE_TIMES[@]} ]; then
+                echo "$run,$startup_time,$startup_hs,${UE_TIMES[$idx]},$reg_hs"
+            else
+                echo "$run,$startup_time,$startup_hs,N/A,$reg_hs"
+            fi
+        done
+    } > ${RESULTS_FILE}.tmp && mv ${RESULTS_FILE}.tmp $RESULTS_FILE
+fi
 
 echo ""
 echo "=========================================="
@@ -132,49 +160,78 @@ echo ""
 echo "Summary Statistics:"
 echo "==================="
 
-# Calculate statistics from CSV using awk
-awk -F',' 'NR>1 {
-    startup_sum+=$2; startup_sq_sum+=$2*$2;
-    startup_hs_sum+=$3; startup_hs_sq_sum+=$3*$3;
-    startup_ch_sum+=$4; startup_ch_sq_sum+=$4*$4;
-    reg_hs_sum+=$5; reg_hs_sq_sum+=$5*$5;
-    reg_ch_sum+=$6; reg_ch_sq_sum+=$6*$6;
+# Calculate statistics from CSV using awk (force C locale for proper decimal parsing)
+AWK_OUTPUT=$(LC_NUMERIC=C awk -F',' '
+NR>1 {
+    # Force numeric conversion by adding 0
+    startup_time = $2 + 0;
+    startup_hs = $3 + 0;
+    ue_reg_time = $4 + 0;
+    reg_hs = $5 + 0;
+    
+    if (startup_time > 0) {
+        startup_sum += startup_time;
+        startup_sq_sum += startup_time * startup_time;
+        startup_count++;
+    }
+    
+    startup_hs_sum += startup_hs;
+    startup_hs_sq_sum += startup_hs * startup_hs;
+    
+    if (ue_reg_time > 0) {
+        ue_reg_sum += ue_reg_time;
+        ue_reg_sq_sum += ue_reg_time * ue_reg_time;
+        ue_count++;
+    }
+    
+    reg_hs_sum += reg_hs;
+    reg_hs_sq_sum += reg_hs * reg_hs;
+    
     count++;
 } 
 END {
     if (count > 0) {
-        startup_mean = startup_sum/count;
-        startup_hs_mean = startup_hs_sum/count;
-        startup_ch_mean = startup_ch_sum/count;
-        reg_hs_mean = reg_hs_sum/count;
-        reg_ch_mean = reg_ch_sum/count;
+        if (startup_count > 0) {
+            startup_mean = startup_sum / startup_count;
+            startup_var = (startup_sq_sum / startup_count) - (startup_mean * startup_mean);
+            startup_std = sqrt(startup_var > 0 ? startup_var : 0);
+            printf "a) Startup Time:            %.4f ± %.4f s\n", startup_mean, startup_std;
+        } else {
+            printf "a) Startup Time:            N/A\n";
+        }
         
-        startup_var = (startup_sq_sum/count) - (startup_mean*startup_mean);
-        startup_hs_var = (startup_hs_sq_sum/count) - (startup_hs_mean*startup_hs_mean);
-        startup_ch_var = (startup_ch_sq_sum/count) - (startup_ch_mean*startup_ch_mean);
-        reg_hs_var = (reg_hs_sq_sum/count) - (reg_hs_mean*reg_hs_mean);
-        reg_ch_var = (reg_ch_sq_sum/count) - (reg_ch_mean*reg_ch_mean);
-        
-        startup_std = sqrt(startup_var > 0 ? startup_var : 0);
+        startup_hs_mean = startup_hs_sum / count;
+        startup_hs_var = (startup_hs_sq_sum / count) - (startup_hs_mean * startup_hs_mean);
         startup_hs_std = sqrt(startup_hs_var > 0 ? startup_hs_var : 0);
-        startup_ch_std = sqrt(startup_ch_var > 0 ? startup_ch_var : 0);
-        reg_hs_std = sqrt(reg_hs_var > 0 ? reg_hs_var : 0);
-        reg_ch_std = sqrt(reg_ch_var > 0 ? reg_ch_var : 0);
+        printf "b) Startup Handshakes:      %.1f ± %.2f\n", startup_hs_mean, startup_hs_std;
         
-        printf "Startup Duration:           %.4f ± %.4f s\n", startup_mean, startup_std;
-        printf "Startup Handshake Messages: %.1f ± %.2f\n", startup_hs_mean, startup_hs_std;
-        printf "Startup ClientHellos:       %.1f ± %.2f\n", startup_ch_mean, startup_ch_std;
-        printf "Reg Handshake Messages:     %.1f ± %.2f\n", reg_hs_mean, reg_hs_std;
-        printf "Reg ClientHellos:           %.1f ± %.2f\n", reg_ch_mean, reg_ch_std;
+        if (ue_count > 0) {
+            ue_reg_mean = ue_reg_sum / ue_count;
+            ue_reg_var = (ue_reg_sq_sum / ue_count) - (ue_reg_mean * ue_reg_mean);
+            ue_reg_std = sqrt(ue_reg_var > 0 ? ue_reg_var : 0);
+            printf "c) UE Registration Time:    %.4f ± %.4f s\n", ue_reg_mean, ue_reg_std;
+        } else {
+            printf "c) UE Registration Time:    N/A (no valid measurements)\n";
+        }
+        
+        reg_hs_mean = reg_hs_sum / count;
+        reg_hs_var = (reg_hs_sq_sum / count) - (reg_hs_mean * reg_hs_mean);
+        reg_hs_std = sqrt(reg_hs_var > 0 ? reg_hs_var : 0);
+        printf "d) Reg Handshakes:          %.1f ± %.2f\n", reg_hs_mean, reg_hs_std;
+        
+        # Output CSV line
+        printf "CSV_LINE:%.4f,%.4f,%.1f,%.2f,%.4f,%.4f,%.1f,%.2f\n", startup_mean, startup_std, startup_hs_mean, startup_hs_std, ue_reg_mean, ue_reg_std, reg_hs_mean, reg_hs_std;
     }
-}' $RESULTS_FILE
+}' $RESULTS_FILE)
 
-# Analyze UE registration times if log exists
-if [ -f "ue_logs/ue_times_${CASE}.log" ]; then
-    echo ""
-    python3 parse_ue_times.py "ue_logs/ue_times_${CASE}.log"
-fi
+# Print the statistics
+echo "$AWK_OUTPUT" | grep -v "^CSV_LINE:"
 
 echo "==================="
 echo ""
-echo ""
+
+# Output CSV line
+CSV_LINE=$(echo "$AWK_OUTPUT" | grep "^CSV_LINE:" | sed 's/^CSV_LINE://')
+if [ -n "$CSV_LINE" ]; then
+    echo "$CSV_LINE"
+fi
