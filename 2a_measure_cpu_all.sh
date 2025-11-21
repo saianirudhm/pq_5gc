@@ -3,7 +3,7 @@
 set -euo pipefail
 
 NUM_ITERATIONS=${1:-10}
-OUTPUT_DIR="cpu_results"
+OUTPUT_DIR=${2:-"2_cpu_results"}
 
 # Clean previous results
 rm -rf "$OUTPUT_DIR"
@@ -42,7 +42,7 @@ for dsa in "${DSAS[@]}"; do
     
     # Regenerate certificates for this DSA
     echo "[+] Regenerating certificates..."
-    sudo rm -rf certs/
+    rm -rf certs/
     ./gen-ca.sh >/dev/null 2>&1
     ./gen-all.sh >/dev/null 2>&1
     
@@ -65,10 +65,15 @@ for dsa in "${DSAS[@]}"; do
         # Initialize summary file
         echo "iteration,total_cpu_sec" > "$OUTPUT_DIR/${kem}_${dsa}_summary.csv"
         
+        # Warmup iteration (not recorded)
+        echo "  Warmup iteration (not recorded)"
+        ./2b_measure_cpu_single.sh "$kem" "$dsa" "0" "/tmp" >/dev/null 2>&1
+        sleep 2
+        
         # Run multiple iterations
         for i in $(seq 1 $NUM_ITERATIONS); do
             echo "  Iteration $i / $NUM_ITERATIONS"
-            ./measure_cpu_single.sh "$kem" "$dsa" "$i" "$OUTPUT_DIR"
+            ./2b_measure_cpu_single.sh "$kem" "$dsa" "$i" "$OUTPUT_DIR"
             
             # Small delay between iterations
             sleep 2
@@ -81,7 +86,7 @@ for dsa in "${DSAS[@]}"; do
     
     # Clear certificates after all KEMs tested with this DSA
     echo "[+] Clearing certificates for DSA=$dsa"
-    sudo rm -rf certs/
+    rm -rf certs/
 done
 
 echo "=========================================="
@@ -90,42 +95,6 @@ echo "Results saved to: $OUTPUT_DIR/"
 echo "=========================================="
 echo ""
 
-# Generate summary statistics
-python3 - <<'EOF'
-import pandas as pd
-import glob
-import numpy as np
-
-# Collect all summary files
-summary_files = glob.glob('cpu_results/*_summary.csv')
-
-results = []
-for f in summary_files:
-    # Extract KEM and DSA from filename
-    parts = f.replace('cpu_results/', '').replace('_summary.csv', '').split('_')
-    dsa = parts[-1]
-    kem = '_'.join(parts[:-1])
-    
-    # Read data
-    df = pd.read_csv(f)
-    mean_cpu = df['total_cpu_sec'].mean()
-    std_cpu = df['total_cpu_sec'].std()
-    
-    results.append({
-        'KEM': kem,
-        'DSA': dsa,
-        'Mean_CPU_sec': mean_cpu,
-        'Std_CPU_sec': std_cpu
-    })
-
-# Create summary dataframe
-summary_df = pd.DataFrame(results)
-summary_df = summary_df.sort_values('Mean_CPU_sec')
-
-# Save summary
-summary_df.to_csv('cpu_results/SUMMARY.csv', index=False)
-
-print("\n=== CPU Utilization Summary ===")
-print(summary_df.to_string(index=False))
-print("\nDetailed summary saved to: cpu_results/SUMMARY.csv")
-EOF
+# Process results to generate summary
+echo "[+] Processing results..."
+./2d_process_cpu_results.py "$OUTPUT_DIR"

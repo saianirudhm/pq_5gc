@@ -5,9 +5,14 @@ Creates bar plots with error bars showing mean ± stddev for each KEM+DSA combin
 """
 
 import csv
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from collections import defaultdict
+
+# Use Type 42 (TrueType) fonts for publication-quality outputs
+matplotlib.rcParams['pdf.fonttype'] = 42
+matplotlib.rcParams['ps.fonttype'] = 42
 
 def load_summary_stats(csv_file):
     """Load summary statistics from CSV."""

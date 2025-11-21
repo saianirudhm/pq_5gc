@@ -54,7 +54,7 @@ services:
       - ./nrf:/mnt/nrf
       - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
+      - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     expose:
@@ -63,34 +63,34 @@ services:
       default:
         ipv4_address: ${NRF_IP}
 
-  scp:
-    image: ${O5GS_IMAGE}
-    depends_on:
-      - nrf
-    container_name: scp
-    hostname: scp.localdomain
-    env_file:
-      - .env
-    environment:
-      - COMPONENT_NAME=scp
-    volumes:
-      - ./scp:/mnt/scp
-      - ./certs:${TLS_DIR}
-      - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
-      - /etc/timezone:/etc/timezone:ro
-      - /etc/localtime:/etc/localtime:ro
-    expose:
-      - "7777/tcp"
-    networks:
-      default:
-        ipv4_address: ${SCP_IP}
+  # scp:
+  #   image: ${O5GS_IMAGE}
+  #   depends_on:
+  #     - nrf
+  #   container_name: scp
+  #   hostname: scp.localdomain
+  #   env_file:
+  #     - .env
+  #   environment:
+  #     - COMPONENT_NAME=scp
+  #   volumes:
+  #     - ./scp:/mnt/scp
+  #     - ./certs:${TLS_DIR}
+  #     - ./log:/open5gs/install/var/log/open5gs
+  #     - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
+  #     - /etc/timezone:/etc/timezone:ro
+  #     - /etc/localtime:/etc/localtime:ro
+  #   expose:
+  #     - "7777/tcp"
+  #   networks:
+  #     default:
+  #       ipv4_address: ${SCP_IP}
 
   ausf:
     image: ${O5GS_IMAGE}
     depends_on:
       - nrf
-      - scp
+      # - scp
     container_name: ausf
     hostname: ausf.localdomain
     env_file:
@@ -101,7 +101,7 @@ services:
       - ./ausf:/mnt/ausf
       - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
+      - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     expose:
@@ -114,7 +114,7 @@ services:
     image: ${O5GS_IMAGE}
     depends_on:
       - nrf
-      - scp
+      # - scp
       - mongo
     container_name: udr
     hostname: udr.localdomain
@@ -126,7 +126,7 @@ services:
       - ./udr:/mnt/udr
       - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
+      - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     expose:
@@ -139,7 +139,7 @@ services:
     image: ${O5GS_IMAGE}
     depends_on:
       - nrf
-      - scp
+      # - scp
     container_name: udm
     hostname: udm.localdomain
     env_file:
@@ -150,7 +150,7 @@ services:
       - ./udm:/mnt/udm
       - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
+      - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     expose:
@@ -163,7 +163,7 @@ services:
     image: ${O5GS_IMAGE}
     depends_on:
       - nrf
-      - scp
+      # - scp
       - amf
     container_name: smf
     hostname: smf.localdomain
@@ -176,7 +176,7 @@ services:
       - ./smf:/mnt/smf
       - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
+      - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     expose:
@@ -196,7 +196,7 @@ services:
     image: ${O5GS_IMAGE}
     depends_on:
       - nrf
-      - scp
+      # - scp
       - smf
     container_name: upf
     env_file:
@@ -207,7 +207,7 @@ services:
       - ./upf:/mnt/upf
       - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
+      - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     expose:
@@ -230,7 +230,7 @@ services:
     image: ${O5GS_IMAGE}
     depends_on:
       - nrf
-      - scp
+      # - scp
       - ausf
       - udm
       - udr
@@ -246,7 +246,7 @@ services:
       - ./amf:/mnt/amf
       - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
+      - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     expose:
@@ -265,7 +265,7 @@ services:
     image: ${O5GS_IMAGE}
     depends_on:
       - nrf
-      - scp
+      # - scp
       - mongo
     container_name: pcf
     hostname: pcf.localdomain
@@ -277,7 +277,7 @@ services:
       - ./pcf:/mnt/pcf
       - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
+      - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     expose:
@@ -291,7 +291,7 @@ services:
     image: ${O5GS_IMAGE}
     depends_on:
       - nrf
-      - scp
+      # - scp
       - mongo
     container_name: bsf
     hostname: bsf.localdomain
@@ -303,7 +303,7 @@ services:
       - ./bsf:/mnt/bsf
       - ./certs:${TLS_DIR}
       - ./log:/open5gs/install/var/log/open5gs
-      - ./monitor_nf_simple.sh:/usr/local/bin/monitor_nf.sh:ro
+      - ./1b_monitor_nf_simple.sh:/usr/local/bin/1b_monitor_nf.sh:ro
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     expose:

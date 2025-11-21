@@ -2,7 +2,7 @@
 # Collect CPU usage from all NF containers using cgroup stats
 # Returns total CPU-seconds consumed across all NFs
 
-CONTAINERS=${1:-"nrf scp ausf udr udm smf upf amf pcf bsf"}
+CONTAINERS=${1:-"nrf scp ausf udr udm smf amf pcf bsf"}
 OUTPUT=${2:-"/tmp/cpu_snapshot.csv"}
 
 echo "timestamp,container,cpu_usec" > "$OUTPUT"

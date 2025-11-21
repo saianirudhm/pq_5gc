@@ -22,7 +22,7 @@ COMBO_CSV="results/${KEM}_${DSA}.csv"
 echo "iteration,startup_time,ue_reg_time" > $COMBO_CSV
 
 # NF containers to monitor
-NF_CONTAINERS="nrf scp ausf udr udm smf upf amf pcf bsf"
+NF_CONTAINERS="nrf ausf udr udm smf upf amf pcf bsf"
 
 # Clear any previous captures and UE logs once
 rm -f captures/*.pcap 2>/dev/null || true

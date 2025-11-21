@@ -1,40 +1,36 @@
 #!/bin/bash
 set -euo pipefail
 
-# NFS="nrf scp ausf udr udm smf amf pcf bsf"
-NFS="nrf scp ausf udr udm smf amf pcf bsf"
+NFS="nrf ausf udr udm smf amf pcf bsf"
 MODE=${1:-concurrent}  # Default to concurrent, pass "sequential" or "staggered" as arg
+DELAY=${2:-2.0}  # Default delay for rolling/staggered modes
+TIMESTAMP_FILE=${3:-""}  # Optional: file to write start timestamp to
 
-ROLLING_DELAY=2.0
-STAGGERED_DELAY=1.0
+# Stop all NFs first
+for nf in $NFS; do
+    docker exec $nf supervisorctl stop $nf >/dev/null 2>&1 &
+done
+wait
 
+# Record timestamp after stops complete (if requested)
+if [ -n "$TIMESTAMP_FILE" ]; then
+    date +%s.%N > "$TIMESTAMP_FILE"
+fi
+
+# Start NFs based on selected mode
 if [ "$MODE" == "sequential" ]; then
-    # Fully sequential: stop all, then start all one-by-one
-    for nf in $NFS; do
-        docker exec $nf supervisorctl stop $nf >/dev/null 2>&1 &
-    done
-    
-    wait
-    
+    # Sequential: start all one-by-one
     for nf in $NFS; do
         docker exec $nf supervisorctl start $nf >/dev/null 2>&1
     done
     
 elif [ "$MODE" == "staggered" ]; then
     # Staggered: NRF, SCP get head start, then rest in parallel
-    # Stop all first
-    for nf in $NFS; do
-        docker exec $nf supervisorctl stop $nf >/dev/null 2>&1 &
-    done
-    
-    wait
-    
-    # Start critical services first with delays
     docker exec nrf supervisorctl start nrf >/dev/null 2>&1 &
-    sleep $STAGGERED_DELAY
+    sleep $DELAY
     
-docker exec scp supervisorctl start scp >/dev/null 2>&1 &
-sleep $STAGGERED_DELAY
+    # docker exec scp supervisorctl start scp >/dev/null 2>&1 &
+    # sleep $DELAY
 
     # Start all remaining NFs in parallel
     for nf in ausf udr udm smf amf pcf bsf; do
@@ -42,24 +38,16 @@ sleep $STAGGERED_DELAY
     done
 
 elif [ "$MODE" == "rolling" ]; then
-    # Rolling: Start each NF with small delay between each
-    # Stop all first
-    for nf in $NFS; do
-        docker exec $nf supervisorctl stop $nf >/dev/null 2>&1 &
-    done
-    
-    wait
-    
-    # Start NFs one by one with 0.1s delay
+    # Rolling: start each NF with delay between each
     for nf in $NFS; do
         docker exec $nf supervisorctl start $nf >/dev/null 2>&1 &
-        sleep $ROLLING_DELAY
+        sleep $DELAY
     done
     
 else
-    # Concurrent: all restart simultaneously
+    # Concurrent: all start simultaneously
     for nf in $NFS; do
-        docker exec $nf supervisorctl restart $nf >/dev/null 2>&1 &
+        docker exec $nf supervisorctl start $nf >/dev/null 2>&1 &
     done
 fi
 

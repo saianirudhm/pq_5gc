@@ -3,6 +3,7 @@ log/
 **/*.db
 certs/
 **/*.csv
+**/*.png
 *.pcap
 captures/
 ue_logs/

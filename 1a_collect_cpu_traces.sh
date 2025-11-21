@@ -4,13 +4,14 @@ set -euo pipefail
 
 INTERVAL=${1:-0.05}
 DURATION=${2:-40}
-OUTPUT_DIR=${3:-"cpu_traces"}
+OUTPUT_DIR=${3:-"1_cpu_traces"}
 
+# Clean previous traces
+rm -rf "$OUTPUT_DIR"/*
 mkdir -p "$OUTPUT_DIR"
 
 # NF containers to monitor
-# NF_CONTAINERS="nrf ausf udr udm smf upf amf pcf bsf"
-NF_CONTAINERS="nrf scp ausf udr udm smf upf amf pcf bsf"
+NF_CONTAINERS="nrf ausf udr udm smf upf amf pcf bsf"
 
 echo "=========================================="
 echo "Automated CPU Trace Collection"
@@ -19,10 +20,20 @@ echo "Duration: ${DURATION}s"
 echo "=========================================="
 echo ""
 
+# Stop all NFs, gNB, and UE before starting monitoring
+echo "[+] Stopping all NFs, gNB, and UE..."
+for nf in $NF_CONTAINERS; do
+    docker exec $nf supervisorctl stop $nf >/dev/null 2>&1 &
+done
+docker exec gnb supervisorctl stop gnb >/dev/null 2>&1 || true
+docker exec ue supervisorctl stop ue >/dev/null 2>&1 || true
+wait
+sleep 0.5
+
 # Start monitoring in all containers
 echo "[+] Starting CPU monitors in all containers..."
 for nf in $NF_CONTAINERS; do
-    docker exec -d $nf bash -c "/usr/local/bin/monitor_nf.sh $INTERVAL $DURATION /tmp/nf_stats_\${HOSTNAME}.csv" 2>/dev/null
+    docker exec -d $nf bash -c "/usr/local/bin/1b_monitor_nf.sh $INTERVAL $DURATION /tmp/nf_stats_\${HOSTNAME}.csv" 2>/dev/null
     echo "  Started: $nf"
 done
 
@@ -30,15 +41,13 @@ echo ""
 echo "[+] CPU monitoring started!"
 sleep 0.5
 
-# Stop UE and gNB before restart
-echo "[+] Stopping gNB and UE..."
-docker exec gnb supervisorctl stop gnb >/dev/null 2>&1 || true
-docker exec ue supervisorctl stop ue >/dev/null 2>&1 || true
-sleep 0.5
-
-# Restart all NFs sequentially (rolling = 9 NFs * 2s = 18s)
-echo "[+] Restarting NFs (rolling restart with 2s delay)..."
-./restart_nfs.sh rolling >/dev/null 2>&1
+# Start all NFs with rolling delay 2s (already stopped above)
+echo "[+] Starting NFs (rolling start with 2s delay)..."
+for nf in $NF_CONTAINERS; do
+    docker exec $nf supervisorctl start $nf >/dev/null 2>&1 &
+    sleep 2
+done
+wait
 
 # Wait for NFs to stabilize after rolling restart completes
 echo "[+] Waiting for NF startup to stabilize..."
@@ -58,8 +67,8 @@ echo "[+] Waiting for UE registration..."
 sleep 5
 
 # Calculate remaining monitoring time
-# 0.5 (monitor start) + 0.5 (stop UE/gNB) + 18 (rolling restart) + 5 (stabilize) + 2 (gNB) + 3 (pause) + 5 (UE reg) = 34s
-ELAPSED=34
+# 0.5 (stop UE/gNB) + 0.5 (monitor start) + 20 (rolling start: 10 NFs * 2s) + 5 (stabilize) + 2 (gNB) + 5 (UE reg) = 33s
+ELAPSED=33
 REMAINING=$((DURATION - ELAPSED))
 
 if [ $REMAINING -gt 0 ]; then
@@ -94,4 +103,4 @@ echo ""
 echo "Traces saved to: $OUTPUT_DIR/"
 echo ""
 echo "To visualize the traces, run:"
-echo "  ./plot_cpu_traces.py $OUTPUT_DIR"
+echo "  ./1c_plot_cpu_traces.py $OUTPUT_DIR"

@@ -10,8 +10,13 @@ import sys
 import os
 import glob
 import pandas as pd
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
+
+# Use Type 42 (TrueType) fonts for publication-quality outputs
+matplotlib.rcParams['pdf.fonttype'] = 42
+matplotlib.rcParams['ps.fonttype'] = 42
 
 def parse_trace_file(trace_file):
     """Parse a single trace file."""
@@ -148,17 +153,16 @@ def print_summary_statistics(trace_dir):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print(f"Usage: {sys.argv[0]} <trace_directory> [output_plot.png]")
-        print(f"\nExample: {sys.argv[0]} cpu_traces/ cpu_comparison.png")
-        sys.exit(1)
-    
-    trace_dir = sys.argv[1]
+        # Default to 1_cpu_traces if no argument provided
+        trace_dir = "1_cpu_traces"
+    else:
+        trace_dir = sys.argv[1]
     
     # Default output
     if len(sys.argv) > 2:
         output_file = sys.argv[2]
     else:
-        output_file = os.path.join(trace_dir, 'cpu_traces_plot.png')
+        output_file = os.path.join(trace_dir, '1_cpu_traces_plot.png')
     
     if not os.path.isdir(trace_dir):
         print(f"Error: Directory not found: {trace_dir}")
