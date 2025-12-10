@@ -2,12 +2,16 @@
 set -euo pipefail
 
 NUM_RUNS=${1:-10}
+CSV_SUFFIX=${2:-""}
 
 echo "=========================================="
 echo "Measuring Startup + Registration for All Cases"
 echo "Light Crypto: P-256 + ED25519"
 echo "Heavy Crypto: HQC-128 + SLHDSA(s)"
 echo "Runs per case: $NUM_RUNS"
+if [ -n "$CSV_SUFFIX" ]; then
+    echo "CSV Suffix: $CSV_SUFFIX"
+fi
 echo "=========================================="
 echo ""
 
@@ -31,17 +35,25 @@ echo "[+] Starting stack..."
 
 echo ""
 echo "[+] Running measurements for Light Crypto..."
-./4a_measure_startup_reg.sh $NUM_RUNS "results_light.csv"
+if [ -n "$CSV_SUFFIX" ]; then
+    ./4a_measure_startup_reg.sh "$NUM_RUNS" "results_light_${CSV_SUFFIX}.csv"
+else
+    ./4a_measure_startup_reg.sh "$NUM_RUNS" "results_light.csv"
+fi
 
 echo ""
 echo "[+] Clearing pcap files..."
 rm -f 4_captures/*.pcap
 
 echo ""
-echo "=========================================="
+echo "========================================="
 echo "Light Crypto Case Complete!"
-echo "Results: 4_captures/results_light.csv"
-echo "=========================================="
+if [ -n "$CSV_SUFFIX" ]; then
+    echo "Results: 4_captures/results_light_${CSV_SUFFIX}.csv"
+else
+    echo "Results: 4_captures/results_light.csv"
+fi
+echo "========================================="
 echo ""
 
 # ============================================
@@ -64,17 +76,25 @@ echo "[+] Starting stack..."
 
 echo ""
 echo "[+] Running measurements for Heavy Crypto..."
-./4a_measure_startup_reg.sh $NUM_RUNS "results_heavy.csv"
+if [ -n "$CSV_SUFFIX" ]; then
+    ./4a_measure_startup_reg.sh "$NUM_RUNS" "results_heavy_${CSV_SUFFIX}.csv"
+else
+    ./4a_measure_startup_reg.sh "$NUM_RUNS" "results_heavy.csv"
+fi
 
 echo ""
 echo "[+] Clearing pcap files..."
 rm -f 4_captures/*.pcap
 
 echo ""
-echo "=========================================="
+echo "========================================="
 echo "Heavy Crypto Case Complete!"
-echo "Results: 4_captures/results_heavy.csv"
-echo "=========================================="
+if [ -n "$CSV_SUFFIX" ]; then
+    echo "Results: 4_captures/results_heavy_${CSV_SUFFIX}.csv"
+else
+    echo "Results: 4_captures/results_heavy.csv"
+fi
+echo "========================================="
 echo ""
 
 # ============================================
@@ -85,6 +105,11 @@ echo "All Measurements Complete!"
 echo "=========================================="
 echo ""
 echo "Results saved to:"
-echo "  - 4_captures/results_light.csv (P-256 + ED25519)"
-echo "  - 4_captures/results_heavy.csv (HQC-128 + SLHDSA(s))"
+if [ -n "$CSV_SUFFIX" ]; then
+    echo "  - 4_captures/results_light_${CSV_SUFFIX}.csv (P-256 + ED25519)"
+    echo "  - 4_captures/results_heavy_${CSV_SUFFIX}.csv (HQC-128 + SLHDSA(s))"
+else
+    echo "  - 4_captures/results_light.csv (P-256 + ED25519)"
+    echo "  - 4_captures/results_heavy.csv (HQC-128 + SLHDSA(s))"
+fi
 echo ""

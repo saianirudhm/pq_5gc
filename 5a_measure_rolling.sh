@@ -117,6 +117,9 @@ for i in $(seq $NUM_RUNS); do
     fi
 done
 
+# Stop UE to flush log file
+docker exec ue supervisorctl stop ue >/dev/null 2>&1
+
 # Copy UE registration times log from container
 echo ""
 echo "[+] Extracting UE registration times from container..."

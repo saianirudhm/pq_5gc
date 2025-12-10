@@ -25,7 +25,7 @@ def load_csv_files(input_dir, pattern, delays, crypto_type):
             print(f"Warning: {csv_file} not found, skipping")
     return data
 
-def plot_violin(data, delays, title, output_file, output_dir, ylim_startup=(0, 12), ylim_ue_reg=(0, 12), violin_width=0.004):
+def plot_violin(data, delays, title, output_file, output_dir, ylim_startup=(0, 12), ylim_ue_reg=(0, 12), violin_width=0.004, yticks_startup=None, yticks_ue_reg=None):
     """Create violin plot for startup time and UE registration time"""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 6))
     
@@ -45,7 +45,15 @@ def plot_violin(data, delays, title, output_file, output_dir, ylim_startup=(0, 1
             ue_reg_valid = ue_reg_valid[ue_reg_valid > 0]
             ue_reg_data.append(ue_reg_valid)
             positions.append(pos)
-            delay_labels.append(str(delay))
+            # Format label to show exact decimal values
+            # Convert to string and remove trailing zeros but keep one decimal if needed
+            delay_str = str(delay)
+            if '.' in delay_str:
+                delay_str = delay_str.rstrip('0')
+                # If we stripped all decimals, add one back
+                if delay_str.endswith('.'):
+                    delay_str = delay_str.rstrip('.')
+            delay_labels.append(delay_str)
             pos += 1
             print(f"Delay {delay}: {len(df)} startup points, {len(ue_reg_valid)} valid UE reg points")
     
@@ -68,12 +76,14 @@ def plot_violin(data, delays, title, output_file, output_dir, ylim_startup=(0, 1
     
     # Set y-axis limits
     ax1.set_ylim(ylim_startup)
-    ax1.set_xlabel('Delay (s)', fontsize=18)
-    ax1.set_ylabel('Startup Time (s)', fontsize=18)
-    ax1.set_title('NF Startup Time Distribution', fontsize=21)
+    if yticks_startup is not None:
+        ax1.set_yticks(yticks_startup)
+    ax1.set_xlabel('Delay $T_{roll}$ (s)', fontsize=24)
+    ax1.set_ylabel('Startup Time (s)', fontsize=24)
+    ax1.set_title('Startup Time Distribution', fontsize=27)
     ax1.set_xticks(positions)
-    ax1.set_xticklabels(delay_labels)
-    ax1.tick_params(axis='both', which='major', labelsize=15)
+    ax1.set_xticklabels(delay_labels, rotation=45)
+    ax1.tick_params(axis='both', which='major', labelsize=20)
     ax1.grid(True, linestyle='--', alpha=0.3)
     
     # Plot UE registration time
@@ -95,16 +105,18 @@ def plot_violin(data, delays, title, output_file, output_dir, ylim_startup=(0, 1
     
     # Set y-axis limits
     ax2.set_ylim(ylim_ue_reg)
-    ax2.set_xlabel('Delay (s)', fontsize=18)
-    ax2.set_ylabel('UE Registration Time (s)', fontsize=18)
-    ax2.set_title('UE Registration Time Distribution', fontsize=21)
+    if yticks_ue_reg is not None:
+        ax2.set_yticks(yticks_ue_reg)
+    ax2.set_xlabel('Delay $T_{roll}$ (s)', fontsize=24)
+    ax2.set_ylabel('UE Reg. Time (s)', fontsize=24)
+    ax2.set_title('UE Reg. Time Distribution', fontsize=27)
     ax2.set_xticks(positions)
-    ax2.set_xticklabels(delay_labels)
-    ax2.tick_params(axis='both', which='major', labelsize=15)
+    ax2.set_xticklabels(delay_labels, rotation=45)
+    ax2.tick_params(axis='both', which='major', labelsize=20)
     ax2.grid(True, linestyle='--', alpha=0.3)
     
     # Overall title
-    fig.suptitle(title, fontsize=24, y=1.02)
+    fig.suptitle(title, fontsize=27, y=1.02)
     
     plt.tight_layout()
     output_path = os.path.join(output_dir, output_file)
@@ -125,10 +137,10 @@ def main():
     
     if light_data:
         plot_violin(light_data, light_delays, 
-                   'Rolling Restart - Light Crypto (P-256 + ED25519)',
+                   'Rolling Restart - Light Cryptography',
                    'rolling_light_crypto.png', input_dir,
-                   ylim_startup=(0.3, 1.2), ylim_ue_reg=(0.25, 0.4),
-                #    ylim_startup=(0.3, 1.0), ylim_ue_reg=(0.3, 0.4),
+                #    ylim_startup=(0.3, 1.2), ylim_ue_reg=(0.25, 0.4),
+                   ylim_startup=(0.3, 1.0), ylim_ue_reg=(0.3, 0.4),
                    violin_width=0.4)
     
     # Heavy crypto delays - 7 values from 0.15 to 0.6
@@ -138,11 +150,11 @@ def main():
     
     if heavy_data:
         plot_violin(heavy_data, heavy_delays,
-                   'Rolling Restart - Heavy Crypto (HQC-128 + SLHDSA(s))',
+                   'Rolling Restart - Heavy Cryptography',
                    'rolling_heavy_crypto.png', input_dir,
-                   ylim_startup=(1.5, 14), ylim_ue_reg=(1.8, 7),
-                #    ylim_startup=(1.5, 12), ylim_ue_reg=(6, 10),
-                   violin_width=0.6)
+                #    ylim_startup=(1.5, 14), ylim_ue_reg=(1.8, 7),
+                   ylim_startup=(1.5, 12), ylim_ue_reg=(6, 10),
+                   violin_width=0.6, yticks_startup=[2, 4, 6, 8, 10, 12])
 
 if __name__ == "__main__":
     main()

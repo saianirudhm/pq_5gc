@@ -62,11 +62,7 @@ if [ "$MODE" == "enable" ]; then
     sed -i 's|^    # docker exec scp supervisorctl start scp|    docker exec scp supervisorctl start scp|g' restart_nfs.sh
     # Uncomment the sleep line immediately after the scp start command (line after docker exec scp)
     sed -i '/^    docker exec scp supervisorctl start scp/{ n; s|^    # sleep \$DELAY|    sleep \$DELAY|; }' restart_nfs.sh
-    
-    # Add SCP to measure_single_combo.sh NF_CONTAINERS
-    echo "[+] Adding SCP to measure_single_combo.sh..."
-    sed -i 's|^NF_CONTAINERS="nrf ausf|NF_CONTAINERS="nrf scp ausf|g' measure_single_combo.sh
-    
+      
     # Add SCP to 1a_collect_cpu_traces.sh NF_CONTAINERS
     echo "[+] Adding SCP to 1a_collect_cpu_traces.sh..."
     sed -i 's|^NF_CONTAINERS="nrf ausf|NF_CONTAINERS="nrf scp ausf|g' 1a_collect_cpu_traces.sh
@@ -123,11 +119,7 @@ elif [ "$MODE" == "disable" ]; then
     sed -i 's|^    docker exec scp supervisorctl start scp|    # docker exec scp supervisorctl start scp|g' restart_nfs.sh
     # Comment the sleep line immediately after the scp start command (line after # docker exec scp)
     sed -i '/^    # docker exec scp supervisorctl start scp/{ n; s|^    sleep \$DELAY|    # sleep \$DELAY|; }' restart_nfs.sh
-    
-    # Remove SCP from measure_single_combo.sh NF_CONTAINERS
-    echo "[+] Removing SCP from measure_single_combo.sh..."
-    sed -i 's|^NF_CONTAINERS="nrf scp ausf|NF_CONTAINERS="nrf ausf|g' measure_single_combo.sh
-    
+     
     # Remove SCP from 1a_collect_cpu_traces.sh NF_CONTAINERS
     echo "[+] Removing SCP from 1a_collect_cpu_traces.sh..."
     sed -i 's|^NF_CONTAINERS="nrf scp ausf|NF_CONTAINERS="nrf ausf|g' 1a_collect_cpu_traces.sh
